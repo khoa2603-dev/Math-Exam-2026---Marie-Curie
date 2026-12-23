@@ -37,7 +37,7 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 
-  <!-- Giao diện chuẩn Notion + Apple Glassmorphism + Chống sao chép + Watermark + TikZ Card -->
+  <!-- Giao diện chuẩn Notion + Apple Glassmorphism + Chống tràn công thức + Watermark + TikZ Card -->
   <style>
     :root {
       --app-font: 'Inter', system-ui, -apple-system, sans-serif;
@@ -109,7 +109,13 @@
     body.scale-md { --exam-scale: 1; }
     body.scale-lg { --exam-scale: 1.12; }
     body.scale-xl { --exam-scale: 1.24; }
-    .exam-text-scale { font-size: calc(1rem * var(--exam-scale)); line-height: 1.68; }
+    .exam-text-scale {
+      font-size: calc(1rem * var(--exam-scale));
+      line-height: 1.68;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
 
     .n-bg     { background-color: var(--bg-canvas); }
     .n-subtle { background-color: var(--bg-subtle); }
@@ -122,6 +128,7 @@
       background-color: var(--bg-card);
       border: 1px solid var(--border-hairline);
       box-shadow: var(--shadow-card);
+      min-width: 0;
     }
     .n-card-lift {
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
@@ -183,6 +190,40 @@
     .n-btn-ghost:hover:not(:disabled) {
       background-color: var(--bg-hover);
       border-color: var(--border-strong);
+    }
+
+    /* Lưới phương án chống tràn tuyệt đối (luôn dùng minmax(0, 1fr)) */
+    .options-grid-1,
+    .options-grid-md-2,
+    .options-grid-sm-2 {
+      display: grid;
+      gap: 0.625rem;
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+      max-width: 100%;
+    }
+    @media (min-width: 480px) {
+      .options-grid-sm-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .options-grid-md-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .choice-option,
+    .review-option {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .option-scroll-content,
+    .q-scroll-box {
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
 
     .choice-option {
@@ -296,20 +337,46 @@
       display: block;
     }
 
-    mjx-container {
+    /* MathJax: Công thức khối ($$...$$) cuộn ngang mượt; công thức ngắn giữ đúng đường cơ sở */
+    mjx-container[display="true"] {
+      display: block !important;
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch;
+      margin: 0.45rem 0 !important;
+      padding: 0.25rem 0.1rem !important;
+      scrollbar-width: thin;
+    }
+    mjx-container:not([display="true"]) {
       max-width: 100%;
-      overflow-x: auto;
       overflow-y: hidden;
     }
+    .option-scroll-content mjx-container:not([display="true"]) {
+      max-width: none !important;
+    }
+    @media (max-width: 640px) {
+      .choice-option mjx-container,
+      .review-option mjx-container,
+      mjx-container[display="true"] {
+        font-size: 0.92em;
+      }
+    }
 
+    /* Bảng LaTeX responsive không bao giờ bị cắt mép trái khi cuộn ngang */
     .latex-table-wrap {
+      display: block;
       width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin: 0.75rem 0;
-      display: flex;
-      justify-content: center;
+      text-align: center;
+      scrollbar-width: thin;
     }
     .latex-table {
+      display: inline-table;
+      margin: 0 auto;
       border-collapse: collapse;
       font-size: 0.92em;
       background-color: var(--bg-card);
@@ -453,7 +520,7 @@
   </header>
 
   <!-- Nội dung chính động -->
-  <main id="appRoot" class="flex-1 w-full"></main>
+  <main id="appRoot" class="flex-1 w-full min-w-0"></main>
 
   <!-- Chân trang nhận diện bản quyền tác giả Nguyễn Thành Khoa -->
   <footer id="appFooter" class="w-full border-t n-border n-subtle mt-auto">
@@ -532,19 +599,18 @@
 
     /* =========================================================================
        1. CẤU HÌNH DỰ ÁN FIREBASE TÁCH BIỆT (KHÔNG ẢNH HƯỞNG DATA WEB CŨ)
-       - Để trống mặc định -> Chạy Chế độ Demo với đề mẫu & học sinh mẫu.
-       - Khi điền firebaseConfig dự án mới:
-         + Bật Authentication: Email/Password (GV) VÀ Anonymous (khóa bài HS).
-         + Dán Rules mới từ tab "Firebase & Rules" vào Firestore Rules.
+       - Đã điền sẵn dự án Firebase riêng: math-exam-2026---mariecurie
+       - Lưu ý bật Authentication: Email/Password (GV) VÀ Anonymous (khóa bài HS).
+       - Dán Rules v3 (file firestore_rules_v3.txt / tab "Firebase & Rules").
     ========================================================================= */
     const USER_SEPARATE_FIREBASE_CONFIG = {
-      apiKey : "AIzaSyDfcLRAI9VCULwe7ERqsUbIDAjNvWjF6MQ" , 
-      authDomain : "math-exam-2026---mariecurie.firebaseapp.com" , 
-      projectId : "math-exam-2026---mariecurie" , 
-      storageBucket : "math-exam-2026---mariecurie.firebasestorage.app" , 
-      messagingSenderId : "136962765119" , 
-      appId : "1:136962765119:web:1bd7353807e9c06ccfe38a" , 
-      measurementId : "G-3YX1M319CE" 
+      apiKey: "AIzaSyDfcLRAI9VCULwe7ERqsUbIDAjNvWjF6MQ",
+      authDomain: "math-exam-2026---mariecurie.firebaseapp.com",
+      projectId: "math-exam-2026---mariecurie",
+      storageBucket: "math-exam-2026---mariecurie.firebasestorage.app",
+      messagingSenderId: "136962765119",
+      appId: "1:136962765119:web:1bd7353807e9c06ccfe38a",
+      measurementId: "G-3YX1M319CE"
     };
 
     const APP_AUTHOR = "Nguyễn Thành Khoa";
@@ -559,6 +625,8 @@
     let syncRetryInterval = null;
     let monitorInitLoaded = false;
     let prevViolationTotals = {};
+    const inFlightEvIds = new Set();
+    let isFlushingPatch = false;
 
     /* =========================================================================
        2. TRẠNG THÁI TOÀN CỤC CỦA ỨNG DỤNG
@@ -595,7 +663,7 @@
       fullscreenPromptedFor: null,
       wasInFullscreen: false,
 
-      // Bản nháp tạo đề từ LaTeX của Giáo viên (Nhóm 1 & Nhóm 3 đầy đủ)
+      // Bản nháp tạo đề từ LaTeX của Giáo viên
       draftRoomName: "Đề Kiểm Tra Toán 12 — THPT 2025",
       draftRoomCode: "",
       draftRoomPass: "2026",
@@ -611,11 +679,15 @@
       draftLatex: "",
       draftParsed: null,
       draftUploadedAssets: {},
-      rulesBossEmail: "nguyenthanhkhoa@gmail.com",
+      rulesBossEmail: "khoant.t1.1922@gmail.com",
 
-      // Bộ đếm thời gian & giám sát
+      // Bộ đếm thời gian & giám sát đa nhiệm iOS/PC
       countdownInterval: null,
+      awayActive: false,
       awayStartTs: null,
+      awayLoggedThisTrip: false,
+      awayBlurTimer: null,
+      suppressBlurUntil: 0,
       antiCheatBound: false,
       saveP3Timer: null,
       screenStream: null,
@@ -716,6 +788,35 @@
       } catch (_) { return false; }
     }
 
+    // Ước lượng độ dài hiển thị của 1 phương án để tự đổi lưới 1 cột / 2 cột chống đè công thức
+    function estimateOptionVisualLength(raw) {
+      let s = String(raw || "");
+      s = s.replace(/\\(?:left|right|displaystyle|limits|nolimits|text|mathrm|textbf|textit|mathbb|mathcal|boldsymbol)\b/g, "");
+      s = s.replace(/\\(?:overrightarrow|overline|underline|widehat|hat|vec|bar)\{([^}]*)\}/g, "$1");
+      s = s.replace(/\\(?:dfrac|frac)\{([^}]*)\}\{([^}]*)\}/g, (_, a, b) => (a.length >= b.length ? a : b));
+      s = s.replace(/\\sqrt(?:\[[^\]]*\])?\{([^}]*)\}/g, "v$1");
+      s = s.replace(/\\(?:cos|sin|tan|cot|log|ln|lim|max|min)\b/g, "cos");
+      s = s.replace(/\\[a-zA-Z]+/g, "X");
+      s = s.replace(/[$^{}_~]/g, "");
+      s = s.replace(/\s+/g, " ").trim();
+      return s.length;
+    }
+
+    function getOptionsGridClass(options) {
+      const list = Array.isArray(options) ? options : [];
+      let maxLen = 0;
+      let hasTallLongMath = false;
+      list.forEach((opt) => {
+        const raw = String(opt || "");
+        const len = estimateOptionVisualLength(raw);
+        if (len > maxLen) maxLen = len;
+        if (len > 14 && /\\(?:d?frac|int|sum|prod|lim|begin)\b/.test(raw)) hasTallLongMath = true;
+      });
+      if (maxLen > 20 || hasTallLongMath) return "options-grid-1";
+      if (maxLen > 11) return "options-grid-md-2";
+      return "options-grid-sm-2";
+    }
+
     // PRNG cố định theo chuỗi (dùng cho Trộn đề & Đảo phương án cố định theo học sinh)
     function hashStringSeed(str) {
       let h = 2166136261 >>> 0;
@@ -751,8 +852,6 @@
       return (options || []).some((opt) => lockRe.test(String(opt || "")));
     }
 
-    // Trả về bố cục câu hỏi & thứ tự phương án cố định theo room.id + session.id
-    // Luôn lưu đáp án theo q.id gốc & chỉ số phương án gốc nên chấm/sửa ĐA cực kỳ chính xác.
     function getExamLayoutForSession(room, sessionId) {
       const ed = room?.examData || { p1: [], p2: [], p3: [] };
       const p1Raw = ed.p1 || [];
@@ -775,13 +874,11 @@
           : idxs;
         return { q, optOrder };
       });
-      // Phần II đảo thứ tự CÂU, giữ nguyên a/b/c/d để không lệch tham chiếu chéo trong đề Toán
       const p2Shuffled = seededShuffle(p2Raw, rng).map((q) => ({ q }));
       const p3Shuffled = seededShuffle(p3Raw, rng).map((q) => ({ q }));
       return { p1: p1Shuffled, p2: p2Shuffled, p3: p3Shuffled };
     }
 
-    // Nén ảnh PNG/JPG/WebP trực tiếp trên trình duyệt trước khi lưu (SVG giữ nguyên vector)
     function compressImageFileToDataUrl(file) {
       return new Promise((resolve) => {
         const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name || "");
@@ -792,7 +889,6 @@
           if (isSvg || !/^image\/(png|jpeg|jpg|webp)$/i.test(file.type || "")) {
             return resolve({ dataUrl: rawUrl, originalSize: file.size || 0, finalSize: rawUrl.length });
           }
-          // Giữ nguyên ảnh nhỏ dưới 180 KB để đảm bảo nét tuyệt đối
           if ((file.size || 0) <= 180 * 1024) {
             return resolve({ dataUrl: rawUrl, originalSize: file.size || 0, finalSize: rawUrl.length });
           }
@@ -808,7 +904,6 @@
               canvas.width = tw;
               canvas.height = th;
               const ctx = canvas.getContext("2d");
-              // Nền trắng để các hình công thức nền trong suốt không bị đen khi chuyển JPEG
               ctx.fillStyle = "#ffffff";
               ctx.fillRect(0, 0, tw, th);
               ctx.drawImage(img, 0, 0, tw, th);
@@ -825,19 +920,22 @@
       });
     }
 
-    async function computeIntegrityHash(payloadStr) {
+    function computeFastHashSync(payloadStr) {
+      return `f-${hashStringSeed(payloadStr).toString(16).padStart(8, "0")}`;
+    }
+
+    async function computeIntegrityHashWithTimeout(payloadStr, timeoutMs = 80) {
+      const fallback = computeFastHashSync(payloadStr);
       try {
-        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payloadStr));
-          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
-        }
-      } catch (_) {}
-      let h = 2166136261;
-      for (let i = 0; i < payloadStr.length; i++) {
-        h ^= payloadStr.charCodeAt(i);
-        h = Math.imul(h, 16777619);
+        if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) return fallback;
+        const shaPromise = window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payloadStr))
+          .then((buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24))
+          .catch(() => fallback);
+        const timerPromise = new Promise((resolve) => setTimeout(() => resolve(fallback), timeoutMs));
+        return await Promise.race([shaPromise, timerPromise]);
+      } catch (_) {
+        return fallback;
       }
-      return `f-${(h >>> 0).toString(16).padStart(8, "0")}`;
     }
 
     function isMobileDevice() {
@@ -863,13 +961,14 @@
       const ua = navigator.userAgent || "";
       let os = "Khác";
       if (/Windows/i.test(ua)) os = "Windows";
-      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS/iPadOS";
+      else if (/iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua))) os = "iOS/iPadOS";
       else if (/Mac OS X/i.test(ua)) os = "macOS";
       else if (/Android/i.test(ua)) os = "Android";
       else if (/Linux/i.test(ua)) os = "Linux";
 
       let browser = "Trình duyệt";
       if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/CriOS\//i.test(ua)) browser = "Chrome iOS";
       else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = "Chrome";
       else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
       else if (/Firefox\//i.test(ua)) browser = "Firefox";
@@ -887,30 +986,31 @@
 
     function getEventTypeMeta(type) {
       const map = {
-        printscreen:              { label: "Chụp màn hình",     isScreenshot: true,  tone: "danger" },
-        mac_screenshot:           { label: "Chụp MH macOS",      isScreenshot: true,  tone: "danger" },
-        snip_suspect:             { label: "Nghi Snipping Tool", isScreenshot: true,  tone: "danger" },
-        three_finger_gesture:     { label: "Nghi vuốt 3 ngón",   isScreenshot: true,  tone: "warn" },
-        print_attempt:            { label: "In / Xuất PDF",      isScreenshot: true,  tone: "danger" },
-        fullscreen_exit:          { label: "Thoát Toàn MH",      isScreenshot: false, tone: "danger" },
-        fullscreen_declined:      { label: "Bỏ qua Toàn MH",     isScreenshot: false, tone: "warn" },
+        printscreen:              { label: "Chụp màn hình",       isScreenshot: true,  tone: "danger" },
+        mac_screenshot:           { label: "Chụp MH macOS",        isScreenshot: true,  tone: "danger" },
+        snip_suspect:             { label: "Nghi Snipping Tool",   isScreenshot: true,  tone: "danger" },
+        three_finger_gesture:     { label: "Nghi vuốt 3 ngón",     isScreenshot: true,  tone: "warn" },
+        print_attempt:            { label: "In / Xuất PDF",        isScreenshot: true,  tone: "danger" },
+        fullscreen_exit:          { label: "Thoát Toàn MH",        isScreenshot: false, tone: "danger" },
+        fullscreen_declined:      { label: "Bỏ qua Toàn MH",       isScreenshot: false, tone: "warn" },
         fullscreen_unsupported:   { label: "Không hỗ trợ Toàn MH", isScreenshot: false, tone: "info" },
+        app_switch_blur:          { label: "Đa nhiệm / Rời MH",    isScreenshot: false, tone: "warn" },
         page_hide:                { label: "Ẩn/thoát trình duyệt", isScreenshot: false, tone: "warn" },
-        screen_share_stopped:     { label: "Dừng chia sẻ MH",    isScreenshot: false, tone: "danger" },
-        screen_share_declined:    { label: "Từ chối chia sẻ",    isScreenshot: false, tone: "warn" },
-        screen_share_unsupported: { label: "MH không hỗ trợ",    isScreenshot: false, tone: "info" },
-        screen_share_started:     { label: "Bật chia sẻ MH",     isScreenshot: false, tone: "success" },
-        split_screen:             { label: "Thu hẹp / Chia đôi", isScreenshot: false, tone: "warn" },
-        devtools:                 { label: "Mở DevTools",        isScreenshot: false, tone: "danger" },
-        tab_hidden:               { label: "Rời tab / Ẩn app",   isScreenshot: false, tone: "warn" },
-        blur:                     { label: "Mất tiêu điểm",      isScreenshot: false, tone: "warn" },
-        copy:                     { label: "Sao chép đề",        isScreenshot: false, tone: "warn" },
-        right_click:              { label: "Chuột phải",         isScreenshot: false, tone: "warn" },
-        shortcut:                 { label: "Phím tắt cấm",       isScreenshot: false, tone: "warn" },
-        auto_lock:                { label: "Tự động khóa bài",   isScreenshot: false, tone: "danger" },
-        admin_unlock:             { label: "GV mở khóa",         isScreenshot: false, tone: "info" },
-        join:                     { label: "Vào phòng",          isScreenshot: false, tone: "info" },
-        submit:                   { label: "Nộp bài",            isScreenshot: false, tone: "success" }
+        screen_share_stopped:     { label: "Dừng chia sẻ MH",      isScreenshot: false, tone: "danger" },
+        screen_share_declined:    { label: "Từ chối chia sẻ",      isScreenshot: false, tone: "warn" },
+        screen_share_unsupported: { label: "MH không hỗ trợ",      isScreenshot: false, tone: "info" },
+        screen_share_started:     { label: "Bật chia sẻ MH",       isScreenshot: false, tone: "success" },
+        split_screen:             { label: "Thu hẹp / Chia đôi",   isScreenshot: false, tone: "warn" },
+        devtools:                 { label: "Mở DevTools",          isScreenshot: false, tone: "danger" },
+        tab_hidden:               { label: "Rời tab / Chuyển app", isScreenshot: false, tone: "warn" },
+        blur:                     { label: "Mất tiêu điểm",        isScreenshot: false, tone: "warn" },
+        copy:                     { label: "Sao chép đề",          isScreenshot: false, tone: "warn" },
+        right_click:              { label: "Chuột phải",           isScreenshot: false, tone: "warn" },
+        shortcut:                 { label: "Phím tắt cấm",         isScreenshot: false, tone: "warn" },
+        auto_lock:                { label: "Tự động khóa bài",     isScreenshot: false, tone: "danger" },
+        admin_unlock:             { label: "GV mở khóa",           isScreenshot: false, tone: "info" },
+        join:                     { label: "Vào phòng",            isScreenshot: false, tone: "info" },
+        submit:                   { label: "Nộp bài",              isScreenshot: false, tone: "success" }
       };
       return map[type] || { label: type || "Sự kiện", isScreenshot: false, tone: "info" };
     }
@@ -1266,9 +1366,14 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           },
           {
             id: "p1_2",
-            stem: "Tập nghiệm của bất phương trình $\\log_2(x - 1) < 3$ là:",
+            stem: "Cho tam giác $ABC$. Khẳng định nào dưới đây là đúng?",
             figures: [],
-            options: ["$(-\\infty; 9)$", "$(1; 9)$", "$(1; 7)$", "$(9; +\\infty)$"]
+            options: [
+              "$AB^2 = BC^2 + AC^2 - 2.BC.AC.\\cos B$.",
+              "$AC^2 = AB^2 + BC^2 - 2.BC.AB.\\cos B$.",
+              "$AB^2 = BC^2 + AC^2 + 2.BC.AC.\\cos C$.",
+              "$BC^2 = AB^2 + AC^2 - 2.AB.AC.\\cos C$."
+            ]
           },
           {
             id: "p1_3",
@@ -1327,7 +1432,7 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
         p3: { p3_1: "21", p3_2: "6" },
         solutions: {
           p1_1: "Ta có $y' = 3x^2 - 3 = 0 \\Leftrightarrow x = \\pm 1$. Tại $x = -1$, hàm số đạt cực đại với $y_{\\text{CĐ}} = 4$.",
-          p1_2: "Điều kiện $x > 1$. Bất phương trình $\\Leftrightarrow x - 1 < 8 \\Leftrightarrow x < 9$. Vậy tập nghiệm là $(1; 9)$.",
+          p1_2: "Theo định lí côsin trong tam giác $ABC$, ta có: $$AC^2 = AB^2 + BC^2 - 2.BC.AB.\\cos B.$$",
           p1_3: "Áp dụng công thức: $\\vec{u}\\cdot\\vec{v} = 2\\cdot 1 + (-1)\\cdot 4 + 3\\cdot(-2) = -8$.",
           p1_4: "Ta có $\\int (3x^2 + \\cos x)\\,\\mathrm{d}x = x^3 + \\sin x + C$.",
           p2_1: "Đạo hàm $y' = \\dfrac{3}{(x+1)^2} > 0$ nên hàm số đồng biến trên từng khoảng xác định (ý c sai). Các ý a, b, d đúng.",
@@ -1424,8 +1529,8 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           awaySeconds: 19,
           logs: [
             { ts: now - 6 * 60 * 1000, type: "join", detail: "Vào phòng thi (12A2)" },
-            { ts: now - 4 * 60 * 1000, type: "tab_hidden", detail: "Rời tab trình duyệt (12 giây)" },
-            { ts: now - 2 * 60 * 1000, type: "blur", detail: "Mất tiêu điểm cửa sổ (7 giây)" },
+            { ts: now - 4 * 60 * 1000, type: "tab_hidden", detail: "Rời tab / chuyển ứng dụng (12 giây)" },
+            { ts: now - 2 * 60 * 1000, type: "app_switch_blur", detail: "Mở đa nhiệm / rời khỏi màn hình thi (7 giây)" },
             { ts: now - 90 * 1000, type: "printscreen", detail: "Phát hiện nhấn phím chụp màn hình (PrintScreen)" },
             { ts: now - 89 * 1000, type: "auto_lock", detail: "Tự động khóa bài: vượt ngưỡng 3 cảnh báo" }
           ],
@@ -1460,15 +1565,15 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           id: "ev_demo_1", ownerUid: "demo_02", roomId, sessionId: "sess_demo_02",
           studentName: "Trần Quốc Bảo", studentClass: "12A2",
           ts: now - 4 * 60 * 1000, type: "tab_hidden",
-          detail: "Rời tab / thu nhỏ ứng dụng (12 giây)", progress: "2/8 câu",
+          detail: "Rời tab / chuyển sang ứng dụng khác (12 giây)", progress: "2/8 câu",
           device: { label: "Chrome · Windows", screen: "1920×1080", viewport: "1366×768", ratio: 1 },
           hash: "9a3f71c42e8b0d55a14e2291", snapshotDataUrl: null
         },
         {
           id: "ev_demo_2", ownerUid: "demo_02", roomId, sessionId: "sess_demo_02",
           studentName: "Trần Quốc Bảo", studentClass: "12A2",
-          ts: now - 2 * 60 * 1000, type: "blur",
-          detail: "Mất tiêu điểm cửa sổ (7 giây)", progress: "3/8 câu",
+          ts: now - 2 * 60 * 1000, type: "app_switch_blur",
+          detail: "Mở đa nhiệm / rời khỏi màn hình thi (7 giây)", progress: "3/8 câu",
           device: { label: "Chrome · Windows", screen: "1920×1080", viewport: "940×768", ratio: 1 },
           hash: "4b8e20f1c63077de5810aa34", snapshotDataUrl: null
         },
@@ -1517,7 +1622,6 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           }
         }, () => {});
 
-        // QUAN TRỌNG: Phiên đăng nhập ẩn danh (Anonymous) KHÔNG được coi là Giáo viên (Admin)
         authMod.onAuthStateChanged(auth, (user) => {
           state.adminUser = (user && !user.isAnonymous) ? user : null;
           document.getElementById("adminSignOutBtn")?.classList.toggle("hidden", !(state.adminUser && state.view === "admin"));
@@ -1532,7 +1636,6 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
       }
     }
 
-    // Tự động đăng nhập ẩn danh cho học sinh để khóa chặt ownerUid trên Firestore Rules
     async function ensureStudentAuth() {
       if (APP_MODE !== "custom_firebase" || !fb) return "demo_uid";
       if (fb.auth.currentUser) return fb.auth.currentUser.uid;
@@ -1552,7 +1655,6 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
       return fb.auth.currentUser.uid;
     }
 
-    // Tải ảnh/SVG phòng thi (hỗ trợ cả kiểu tách document con exam_assets/{roomId}/items và kiểu cũ)
     async function loadRoomAssets(roomId) {
       if (state.assetsMap[roomId]) return state.assetsMap[roomId];
       if (APP_MODE !== "custom_firebase" || !fb) return {};
@@ -1578,7 +1680,6 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
       }
     }
 
-    // Lưu ảnh/SVG phòng thi tách từng document con để vượt giới hạn 1 MB của Firestore
     async function saveRoomAssetsSplit(roomId, assetsObj) {
       if (APP_MODE !== "custom_firebase" || !fb) return;
       const { fsMod, db } = fb;
@@ -1588,7 +1689,6 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
         count: entries.length,
         updatedAt: Date.now()
       });
-      // Ghi song song theo từng cụm nhỏ để nhanh và ổn định
       for (let i = 0; i < entries.length; i += 6) {
         const chunk = entries.slice(i, i + 6);
         await Promise.all(chunk.map(([key, data], offset) => {
@@ -1603,12 +1703,14 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
     }
 
     function generateFirestoreRules(bossEmail) {
-      const cleanEmail = String(bossEmail || "admin@example.com").trim().replace(/"/g, "");
+      const cleanEmail = String(bossEmail || "khoant.t1.1922@gmail.com").trim().replace(/"/g, "");
       return `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isBoss() {
-      return request.auth != null && request.auth.token.email == "${cleanEmail}";
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email == "${cleanEmail}";
     }
     function isSignedIn() {
       return request.auth != null;
@@ -1978,6 +2080,13 @@ service cloud.firestore {
         .replace(/^(?:<br>\s*)+|(?:<br>\s*)+$/g, "");
 
       h = h.replace(/@@ME_TBL_(\d+)@@/g, (_, idx) => tables[Number(idx)] || "");
+      // Giữ dấu câu (.,;:?) dính liền công thức inline dài, không rớt xuống dòng lẻ loi
+      h = h.replace(/(@@ME_MATH_(\d+)@@)([.,;:!?])(?=\s|<br>|$)/g, (_, __, idx, punct) => {
+        const mathExpr = maths[Number(idx)] || "";
+        const isDisplay = mathExpr.startsWith("$$") || mathExpr.startsWith("\\[");
+        if (isDisplay) return `${mathExpr}${punct}`;
+        return `<span class="whitespace-nowrap">${mathExpr}${punct}</span>`;
+      });
       h = h.replace(/@@ME_MATH_(\d+)@@/g, (_, idx) => maths[Number(idx)] || "");
       return h.trim();
     }
@@ -2433,7 +2542,7 @@ service cloud.firestore {
       }
       host.innerHTML = `
         <div class="rounded-2xl border px-4 py-3 flex items-start justify-between gap-3 animate-enter" style="background: var(--warning-soft); border-color: var(--warning); color: var(--text-primary);">
-          <div class="min-w-0 text-xs sm:text-sm leading-relaxed">
+          <div class="min-w-0 flex-1 q-scroll-box text-xs sm:text-sm leading-relaxed">
             <div class="font-bold text-[11px] uppercase tracking-wider mb-0.5" style="color: var(--warning);">Thông báo từ giáo viên · ${formatDateTime(msg.ts)}</div>
             <div>${renderLatexHtml(msg.text)}</div>
           </div>
@@ -2455,7 +2564,7 @@ service cloud.firestore {
         title: "Nhắc nhở riêng từ giáo viên",
         bodyHtml: `
           <div class="space-y-2 text-sm n-text-2 leading-relaxed">
-            <div class="p-3.5 rounded-2xl border" style="background: var(--warning-soft); border-color: var(--warning); color: var(--text-primary);">${renderLatexHtml(msg.text)}</div>
+            <div class="p-3.5 rounded-2xl border q-scroll-box" style="background: var(--warning-soft); border-color: var(--warning); color: var(--text-primary);">${renderLatexHtml(msg.text)}</div>
             <div class="text-[11px] n-muted">Gửi lúc: ${formatDateTime(msg.ts)}</div>
           </div>
         `,
@@ -2475,14 +2584,20 @@ service cloud.firestore {
 
         const prevExtra = Number(state.activeSession.extraMinutes || 0);
         const pending = storage.get(`pending_patch_${remote.id}`);
-        // Giữ nguyên đáp án mới nhất chưa kịp đồng bộ lên server nếu học sinh vừa mất mạng
         const merged = { ...state.activeSession, ...remote };
-        if (pending && pending.answers) {
-          merged.answers = {
-            p1: { ...(remote.answers?.p1 || {}), ...(pending.answers.p1 || {}) },
-            p2: { ...(remote.answers?.p2 || {}), ...(pending.answers.p2 || {}) },
-            p3: { ...(remote.answers?.p3 || {}), ...(pending.answers.p3 || {}) }
-          };
+        if (pending) {
+          if (pending.answers) {
+            merged.answers = {
+              p1: { ...(remote.answers?.p1 || {}), ...(pending.answers.p1 || {}) },
+              p2: { ...(remote.answers?.p2 || {}), ...(pending.answers.p2 || {}) },
+              p3: { ...(remote.answers?.p3 || {}), ...(pending.answers.p3 || {}) }
+            };
+          }
+          // Giữ các bộ đếm cảnh báo chưa kịp đồng bộ lên Firestore
+          if ((pending.violationCount || 0) > (remote.violationCount || 0)) merged.violationCount = pending.violationCount;
+          if ((pending.awaySeconds || 0) > (remote.awaySeconds || 0)) merged.awaySeconds = pending.awaySeconds;
+          if ((pending.evidenceCount || 0) > (remote.evidenceCount || 0)) merged.evidenceCount = pending.evidenceCount;
+          if (Array.isArray(pending.logs) && pending.logs.length > (remote.logs?.length || 0)) merged.logs = pending.logs;
         }
         state.activeSession = merged;
         storage.set(`active_session_${room.id}`, merged);
@@ -2493,7 +2608,7 @@ service cloud.firestore {
             showToast(`Giáo viên vừa cộng thêm ${curExtra - prevExtra} phút riêng cho bạn.`, "info", 4500);
           }
           if (remote.adminMessage) maybeShowAdminPrivateMessage(remote.adminMessage);
-          if (remote.lockedByAdmin) showLockOverlay(undefined, remote.autoLockReason || "");
+          if (merged.lockedByAdmin) showLockOverlay(undefined, merged.autoLockReason || "");
           else hideLockOverlay();
           if (remote.status === "submitted") {
             exitFullscreenSafe();
@@ -2534,7 +2649,6 @@ service cloud.firestore {
       });
     }
 
-    // Gộp hàng đợi thay đổi & đẩy lên Firestore (tự lưu nháp khi rớt mạng)
     function mergePatchIntoPending(sessionId, patch) {
       const existing = storage.get(`pending_patch_${sessionId}`) || {};
       const next = { ...existing, ...patch };
@@ -2547,6 +2661,20 @@ service cloud.firestore {
       }
       storage.set(`pending_patch_${sessionId}`, stripUndefined(next));
       return next;
+    }
+
+    // Lưu ĐỒNG BỘ vào localStorage trước mọi lệnh await (không bị mất khi iOS Safari treo JS)
+    function persistLocalSessionSync(s, patch) {
+      if (!s) return;
+      const cleanPatch = stripUndefined(patch);
+      Object.assign(s, cleanPatch, { lastActiveAt: Date.now() });
+      storage.set(`active_session_${s.roomId}`, s);
+      if (APP_MODE === "custom_firebase" && fb) {
+        mergePatchIntoPending(s.id, cleanPatch);
+      } else {
+        const idx = state.sessions.findIndex((x) => x.id === s.id);
+        if (idx >= 0) state.sessions[idx] = { ...s };
+      }
     }
 
     async function flushPendingSync() {
@@ -2568,43 +2696,61 @@ service cloud.firestore {
       state.syncStatus = "saving";
       updateSyncIndicatorUi();
 
-      try {
-        const { fsMod, db } = fb;
-        if (pending && Object.keys(pending).length) {
+      let hadError = false;
+      const { fsMod, db } = fb;
+
+      if (pending && Object.keys(pending).length && !isFlushingPatch) {
+        isFlushingPatch = true;
+        try {
           const payload = stripUndefined({ ...pending, lastActiveAt: Date.now() });
           await fsMod.updateDoc(fsMod.doc(db, "exam_sessions", s.id), payload);
-          storage.remove(`pending_patch_${s.id}`);
-        }
-        if (pendingEvs && pendingEvs.length) {
-          const remaining = [];
-          for (const ev of pendingEvs) {
-            try {
-              await fsMod.setDoc(fsMod.doc(db, "exam_evidences", ev.id), stripUndefined(ev));
-            } catch (_) {
-              remaining.push(ev);
-            }
+          // Chỉ xóa những key đã gửi nếu không có bản mới ghi chồng trong lúc await
+          const latest = storage.get(`pending_patch_${s.id}`);
+          if (latest && JSON.stringify(latest) === JSON.stringify(pending)) {
+            storage.remove(`pending_patch_${s.id}`);
           }
-          if (remaining.length) storage.set(`pending_ev_${s.id}`, remaining);
-          else storage.remove(`pending_ev_${s.id}`);
+        } catch (err) {
+          console.warn("Session sync pending:", err);
+          hadError = true;
+        } finally {
+          isFlushingPatch = false;
         }
-        state.syncStatus = "synced";
-        updateSyncIndicatorUi();
-      } catch (err) {
-        console.warn("Sync retry pending:", err);
-        state.syncStatus = navigator.onLine ? "error" : "offline";
-        updateSyncIndicatorUi();
       }
+
+      if (pendingEvs && pendingEvs.length) {
+        const remaining = [];
+        for (const ev of pendingEvs) {
+          if (!ev || !ev.id) continue;
+          if (inFlightEvIds.has(ev.id)) { remaining.push(ev); continue; }
+          inFlightEvIds.add(ev.id);
+          try {
+            await fsMod.setDoc(fsMod.doc(db, "exam_evidences", ev.id), stripUndefined(ev));
+          } catch (err) {
+            // Tránh kẹt mãi nếu document đã tồn tại trên append-only Rules
+            if (err?.code !== "permission-denied" && err?.code !== "already-exists") {
+              remaining.push(ev);
+              hadError = true;
+            }
+          } finally {
+            inFlightEvIds.delete(ev.id);
+          }
+        }
+        const latestQueue = storage.get(`pending_ev_${s.id}`, []);
+        const sentOrDropped = new Set(pendingEvs.map((e) => e.id).filter((id) => !remaining.some((r) => r.id === id)));
+        const mergedRemaining = latestQueue.filter((e) => e && !sentOrDropped.has(e.id));
+        if (mergedRemaining.length) storage.set(`pending_ev_${s.id}`, mergedRemaining);
+        else storage.remove(`pending_ev_${s.id}`);
+      }
+
+      state.syncStatus = !navigator.onLine ? "offline" : (hadError ? "error" : "synced");
+      updateSyncIndicatorUi();
     }
 
     async function persistStudentSessionPatch(patch) {
       const s = state.activeSession;
       if (!s) return;
-      const cleanPatch = stripUndefined(patch);
-      Object.assign(s, cleanPatch, { lastActiveAt: Date.now() });
-      storage.set(`active_session_${s.roomId}`, s);
-
+      persistLocalSessionSync(s, patch);
       if (APP_MODE === "custom_firebase" && fb) {
-        mergePatchIntoPending(s.id, cleanPatch);
         if (!navigator.onLine) {
           state.syncStatus = "offline";
           updateSyncIndicatorUi();
@@ -2612,8 +2758,6 @@ service cloud.firestore {
         }
         await flushPendingSync();
       } else {
-        const idx = state.sessions.findIndex((x) => x.id === s.id);
-        if (idx >= 0) state.sessions[idx] = { ...s };
         state.syncStatus = "synced";
         updateSyncIndicatorUi();
       }
@@ -2632,6 +2776,11 @@ service cloud.firestore {
       const room = state.rooms.find((r) => r.id === state.activeRoomId);
       const roomId = state.activeRoomId;
       const roomCode = room?.code || getQrRoomCode();
+
+      clearTimeout(state.awayBlurTimer);
+      state.awayActive = false;
+      state.awayStartTs = null;
+      state.awayLoggedThisTrip = false;
 
       exitFullscreenSafe();
       stopScreenShare();
@@ -2695,12 +2844,17 @@ service cloud.firestore {
           const remoteSess = { id: sessSnap.id, ...sessSnap.data() };
           session = session && session.id === remoteSess.id ? { ...session, ...remoteSess } : remoteSess;
           const pending = storage.get(`pending_patch_${session.id}`);
-          if (pending && pending.answers) {
-            session.answers = {
-              p1: { ...(session.answers?.p1 || {}), ...(pending.answers.p1 || {}) },
-              p2: { ...(session.answers?.p2 || {}), ...(pending.answers.p2 || {}) },
-              p3: { ...(session.answers?.p3 || {}), ...(pending.answers.p3 || {}) }
-            };
+          if (pending) {
+            if (pending.answers) {
+              session.answers = {
+                p1: { ...(session.answers?.p1 || {}), ...(pending.answers.p1 || {}) },
+                p2: { ...(session.answers?.p2 || {}), ...(pending.answers.p2 || {}) },
+                p3: { ...(session.answers?.p3 || {}), ...(pending.answers.p3 || {}) }
+              };
+            }
+            if ((pending.violationCount || 0) > (session.violationCount || 0)) session.violationCount = pending.violationCount;
+            if ((pending.awaySeconds || 0) > (session.awaySeconds || 0)) session.awaySeconds = pending.awaySeconds;
+            if (Array.isArray(pending.logs) && pending.logs.length > (session.logs?.length || 0)) session.logs = pending.logs;
           }
 
           if (session.status !== "submitted") await loadRoomAssets(room.id);
@@ -2754,7 +2908,7 @@ service cloud.firestore {
     }
 
     /* =========================================================================
-       9. GIÁM SÁT HÀNH VI, TỰ KHÓA NGƯỠNG VI PHẠM, TOÀN MÀN HÌNH & BẰNG CHỨNG
+       9. GIÁM SÁT HÀNH VI, ĐA NHIỆM iOS SAFARI, TỰ KHÓA & BẰNG CHỨNG
     ========================================================================= */
     const MAX_SNAPSHOTS_PER_SESSION = 12;
 
@@ -2793,26 +2947,16 @@ service cloud.firestore {
       } catch (_) { return null; }
     }
 
-    async function saveEvidenceRecord(ev) {
+    function queueEvidenceRecordLocalSync(ev) {
       const sid = ev.sessionId;
       if (!state.evidencesMap[sid]) state.evidencesMap[sid] = [];
       state.evidencesMap[sid].push(ev);
       if (state.evidencesMap[sid].length > 100) state.evidencesMap[sid] = state.evidencesMap[sid].slice(-100);
 
       if (APP_MODE === "custom_firebase" && fb) {
-        if (!navigator.onLine) {
-          const q = storage.get(`pending_ev_${sid}`, []);
-          q.push(ev);
-          storage.set(`pending_ev_${sid}`, q.slice(-30));
-          return;
-        }
-        try {
-          await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "exam_evidences", ev.id), stripUndefined(ev));
-        } catch (_) {
-          const q = storage.get(`pending_ev_${sid}`, []);
-          q.push(ev);
-          storage.set(`pending_ev_${sid}`, q.slice(-30));
-        }
+        const q = storage.get(`pending_ev_${sid}`, []);
+        q.push(ev);
+        storage.set(`pending_ev_${sid}`, q.slice(-30));
       }
     }
 
@@ -2820,17 +2964,24 @@ service cloud.firestore {
       const sess = state.activeSession;
       if (!sess) return false;
       if (!supportsDisplayMedia()) {
-        await recordSilentViolation("screen_share_unsupported", "Thiết bị/trình duyệt không hỗ trợ chia sẻ màn hình (điện thoại)", 0, {
+        await recordSilentViolation("screen_share_unsupported", "Thiết bị/trình duyệt không hỗ trợ chia sẻ màn hình (iOS/iPadOS/Android)", 0, {
           countAsViolation: false, extraPatch: { screenShareStatus: "unsupported" }
         });
-        showToast("Trình duyệt trên thiết bị này không hỗ trợ chia sẻ màn hình — hệ thống sẽ ghi nhận nhật ký hành vi.", "warn");
+        showToast("Trình duyệt trên điện thoại/iPad không hỗ trợ API chia sẻ màn hình — hệ thống sẽ ghi nhận rời app & đa nhiệm.", "warn", 4200);
         return false;
       }
+      state.suppressBlurUntil = Date.now() + 4500;
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { width: { ideal: 960 }, frameRate: { max: 5 } },
-          audio: false
-        });
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: { ideal: 960 }, frameRate: { max: 5 } },
+            audio: false
+          });
+        } catch (_) {
+          // Fallback nhẹ hơn cho Safari trên macOS
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        }
         stopScreenShare();
         const video = document.createElement("video");
         video.srcObject = stream; video.muted = true; video.playsInline = true;
@@ -2853,9 +3004,9 @@ service cloud.firestore {
             }
           };
         }
-        setTimeout(async () => {
+        setTimeout(() => {
           const snap = captureEvidenceSnapshotDataUrl(true);
-          await recordSilentViolation("screen_share_started", "Học sinh đã đồng ý bật chia sẻ màn hình minh bạch", 0, {
+          recordSilentViolation("screen_share_started", "Học sinh đã đồng ý bật chia sẻ màn hình minh bạch", 0, {
             countAsViolation: false, overrideSnapshot: snap, extraPatch: { screenShareStatus: "active" }
           });
         }, 700);
@@ -2875,6 +3026,7 @@ service cloud.firestore {
 
     async function requestExamFullscreen() {
       if (!supportsFullscreenApi()) return false;
+      state.suppressBlurUntil = Date.now() + 2500;
       try {
         await document.documentElement.requestFullscreen();
         state.wasInFullscreen = true;
@@ -2885,11 +3037,34 @@ service cloud.firestore {
       }
     }
 
+    function checkAndApplyAutoLock(s, room, patch) {
+      if (!room || s.lockedByAdmin) return;
+      const effViol = (s.violationCount || 0) - Number(s.autoLockViolationBase || 0);
+      const effAway = (s.awaySeconds || 0) - Number(s.autoLockAwayBase || 0);
+      const maxV = Number(room.maxViolations || 0);
+      const maxA = Number(room.maxAwaySeconds || 0);
+      let lockReason = "";
+      if (maxV > 0 && effViol >= maxV) {
+        lockReason = `Vượt ngưỡng ${maxV} lần cảnh báo vi phạm (tổng ${s.violationCount} lần)`;
+      } else if (maxA > 0 && effAway >= maxA) {
+        lockReason = `Rời khỏi màn hình thi vượt ngưỡng ${maxA} giây (tổng ${s.awaySeconds}s)`;
+      }
+      if (lockReason) {
+        patch.lockedByAdmin = true;
+        patch.autoLockReason = lockReason;
+        s.logs.push({ ts: Date.now(), type: "auto_lock", detail: lockReason });
+        patch.logs = s.logs;
+        showLockOverlay(undefined, lockReason);
+      }
+    }
+
+    // Ghi nhận vi phạm AN TOÀN TUYỆT ĐỐI TRÊN iOS SAFARI (ghi localStorage đồng bộ trước mọi await)
     async function recordSilentViolation(type, detail, extraAwaySec = 0, options = {}) {
       if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
       const s = state.activeSession;
       const room = state.rooms.find((r) => r.id === state.activeRoomId);
       const countAsViolation = options.countAsViolation !== false;
+      const urgent = Boolean(options.urgent);
       const meta = getEventTypeMeta(type);
       const ts = Date.now();
       const prog = room ? computeExamProgress(room, s.answers) : { done: 0, total: 0 };
@@ -2911,19 +3086,6 @@ service cloud.firestore {
         ? options.overrideSnapshot
         : (countAsViolation ? captureEvidenceSnapshotDataUrl(meta.isScreenshot) : null);
 
-      const hash = await computeIntegrityHash(`${s.id}|${ts}|${type}|${detail}|${progressText}|${device.viewport}`);
-      const evRecord = {
-        id: generateId("ev"),
-        ownerUid: s.ownerUid || getCurrentAuthUid(),
-        roomId: s.roomId,
-        sessionId: s.id,
-        studentName: s.studentName,
-        studentClass: s.studentClass,
-        ts, type, detail, progress: progressText, device, hash,
-        snapshotDataUrl: snapshotDataUrl || null
-      };
-      await saveEvidenceRecord(evRecord);
-
       const patch = {
         violationCount: s.violationCount || 0,
         screenshotCount: s.screenshotCount || 0,
@@ -2934,28 +3096,92 @@ service cloud.firestore {
         ...(options.extraPatch || {})
       };
 
-      // Kiểm tra tự động khóa bài nếu vượt ngưỡng vi phạm hoặc thời gian rời trang của phòng
-      if (countAsViolation && room && !s.lockedByAdmin) {
-        const effViol = (s.violationCount || 0) - Number(s.autoLockViolationBase || 0);
-        const effAway = (s.awaySeconds || 0) - Number(s.autoLockAwayBase || 0);
-        const maxV = Number(room.maxViolations || 0);
-        const maxA = Number(room.maxAwaySeconds || 0);
-        let lockReason = "";
-        if (maxV > 0 && effViol >= maxV) {
-          lockReason = `Vượt ngưỡng ${maxV} lần cảnh báo vi phạm (tổng ${s.violationCount} lần)`;
-        } else if (maxA > 0 && effAway >= maxA) {
-          lockReason = `Rời khỏi màn hình thi vượt ngưỡng ${maxA} giây (tổng ${s.awaySeconds}s)`;
-        }
-        if (lockReason) {
-          patch.lockedByAdmin = true;
-          patch.autoLockReason = lockReason;
-          s.logs.push({ ts: Date.now(), type: "auto_lock", detail: lockReason });
-          patch.logs = s.logs;
-          showLockOverlay(undefined, lockReason);
-        }
+      if (countAsViolation) checkAndApplyAutoLock(s, room, patch);
+
+      // 1) Lưu NGAY LẬP TỨC đồng bộ vào localStorage trước mọi await
+      persistLocalSessionSync(s, patch);
+
+      const hashPayload = `${s.id}|${ts}|${type}|${detail}|${progressText}|${device.viewport}`;
+      const evId = generateId("ev");
+
+      if (urgent) {
+        // Trường hợp rời app / ẩn trang: xếp hàng ngay bằng hash đồng bộ & đẩy lên server lập tức
+        queueEvidenceRecordLocalSync({
+          id: evId,
+          ownerUid: s.ownerUid || getCurrentAuthUid(),
+          roomId: s.roomId,
+          sessionId: s.id,
+          studentName: s.studentName,
+          studentClass: s.studentClass,
+          ts, type, detail, progress: progressText, device,
+          hash: computeFastHashSync(hashPayload),
+          snapshotDataUrl: snapshotDataUrl || null
+        });
+        if (APP_MODE === "custom_firebase" && fb && navigator.onLine) flushPendingSync();
+        return;
       }
 
-      persistStudentSessionPatch(patch);
+      // 2) Trường hợp bình thường: đẩy session patch trước, tính SHA-256 (tối đa 80ms) rồi xếp hàng evidence 1 lần duy nhất
+      if (APP_MODE === "custom_firebase" && fb && navigator.onLine) flushPendingSync();
+      const hash = await computeIntegrityHashWithTimeout(hashPayload, 80);
+      queueEvidenceRecordLocalSync({
+        id: evId,
+        ownerUid: s.ownerUid || getCurrentAuthUid(),
+        roomId: s.roomId,
+        sessionId: s.id,
+        studentName: s.studentName,
+        studentClass: s.studentClass,
+        ts, type, detail, progress: progressText, device, hash,
+        snapshotDataUrl: snapshotDataUrl || null
+      });
+      if (APP_MODE === "custom_firebase" && fb && navigator.onLine) flushPendingSync();
+    }
+
+    function finalizeAwayTripOnReturn() {
+      clearTimeout(state.awayBlurTimer);
+      state.awayBlurTimer = null;
+
+      if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") {
+        state.awayActive = false;
+        state.awayStartTs = null;
+        state.awayLoggedThisTrip = false;
+        return;
+      }
+      if (!state.awayActive || !state.awayStartTs) {
+        flushPendingSync();
+        return;
+      }
+
+      const sec = Math.max(0, Math.round((Date.now() - state.awayStartTs) / 1000));
+      const alreadyLogged = state.awayLoggedThisTrip;
+      state.awayActive = false;
+      state.awayStartTs = null;
+      state.awayLoggedThisTrip = false;
+
+      if (alreadyLogged) {
+        if (sec > 0) {
+          const s = state.activeSession;
+          const room = state.rooms.find((r) => r.id === state.activeRoomId);
+          s.awaySeconds = (s.awaySeconds || 0) + sec;
+          if (Array.isArray(s.logs) && s.logs.length > 0) {
+            for (let i = s.logs.length - 1; i >= Math.max(0, s.logs.length - 4); i--) {
+              const lg = s.logs[i];
+              if (["tab_hidden", "app_switch_blur", "page_hide"].includes(lg.type) && !/\(\d+\s*giây\)/.test(lg.detail || "")) {
+                lg.detail = `${lg.detail} (${sec} giây)`;
+                break;
+              }
+            }
+          }
+          const patch = { awaySeconds: s.awaySeconds, logs: s.logs };
+          checkAndApplyAutoLock(s, room, patch);
+          persistLocalSessionSync(s, patch);
+        }
+        flushPendingSync();
+      } else if (sec >= 1) {
+        recordSilentViolation("app_switch_blur", `Mở đa nhiệm / rời khỏi màn hình thi (${sec} giây)`, sec, { urgent: true });
+      } else {
+        flushPendingSync();
+      }
     }
 
     function bindAntiCheatListeners() {
@@ -2983,28 +3209,73 @@ service cloud.firestore {
         }
       });
 
+      // Chuyển tab / ẩn app / khóa màn hình
       document.addEventListener("visibilitychange", () => {
-        if (state.view !== "student_exam") return;
-        if (document.hidden) state.awayStartTs = Date.now();
-        else if (state.awayStartTs) {
-          const sec = Math.max(1, Math.round((Date.now() - state.awayStartTs) / 1000));
-          state.awayStartTs = null;
-          recordSilentViolation("tab_hidden", `Rời tab / thu nhỏ ứng dụng (${sec} giây)`, sec);
+        if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
+        if (Date.now() < state.suppressBlurUntil) return;
+        if (document.hidden) {
+          clearTimeout(state.awayBlurTimer);
+          state.awayBlurTimer = null;
+          if (!state.awayActive) {
+            state.awayActive = true;
+            state.awayStartTs = Date.now();
+            state.awayLoggedThisTrip = false;
+          }
+          if (!state.awayLoggedThisTrip) {
+            state.awayLoggedThisTrip = true;
+            recordSilentViolation("tab_hidden", "Rời tab / chuyển sang ứng dụng khác", 0, { urgent: true });
+          }
+        } else {
+          finalizeAwayTripOnReturn();
         }
       });
 
+      // Vuốt lên đa nhiệm iOS Safari (Hình 2) hoặc chuyển cửa sổ macOS/Windows
       window.addEventListener("blur", () => {
-        if (state.view !== "student_exam") return;
-        if (!state.awayStartTs) state.awayStartTs = Date.now();
+        if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
+        if (Date.now() < state.suppressBlurUntil) return;
         if (state.lastSnipKeyTs && Date.now() - state.lastSnipKeyTs < 2500) {
           state.lastSnipKeyTs = 0;
-          recordSilentViolation("snip_suspect", "Nghi vấn mở công cụ chụp màn hình (tổ hợp phím + mất tiêu điểm nhanh)");
+          recordSilentViolation("snip_suspect", "Nghi vấn mở công cụ chụp màn hình (tổ hợp phím + mất tiêu điểm nhanh)", 0, { urgent: true });
         }
+        if (!state.awayActive) {
+          state.awayActive = true;
+          state.awayStartTs = Date.now();
+          state.awayLoggedThisTrip = false;
+        }
+        clearTimeout(state.awayBlurTimer);
+        state.awayBlurTimer = setTimeout(() => {
+          if (state.awayActive && !state.awayLoggedThisTrip && state.view === "student_exam" && state.activeSession?.status === "in_progress") {
+            if (!document.hasFocus() || document.hidden) {
+              state.awayLoggedThisTrip = true;
+              recordSilentViolation("app_switch_blur", "Mở đa nhiệm / rời khỏi màn hình thi", 0, { urgent: true });
+            }
+          }
+        }, 400);
+      });
+
+      // Quay lại Safari từ đa nhiệm iOS (kể cả khi visibilitychange không hề bắn!)
+      window.addEventListener("focus", () => {
+        if (state.view === "student_exam") finalizeAwayTripOnReturn();
+      });
+      window.addEventListener("pageshow", () => {
+        if (state.view === "student_exam") finalizeAwayTripOnReturn();
       });
 
       window.addEventListener("pagehide", () => {
-        if (state.view !== "student_exam") return;
-        recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt trên thiết bị (pagehide)");
+        if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
+        if (Date.now() < state.suppressBlurUntil) return;
+        clearTimeout(state.awayBlurTimer);
+        state.awayBlurTimer = null;
+        if (!state.awayActive) {
+          state.awayActive = true;
+          state.awayStartTs = Date.now();
+          state.awayLoggedThisTrip = false;
+        }
+        if (!state.awayLoggedThisTrip) {
+          state.awayLoggedThisTrip = true;
+          recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt khỏi bài thi", 0, { urgent: true });
+        }
       });
 
       let lastThreeFingerTs = 0;
@@ -3102,6 +3373,10 @@ service cloud.firestore {
         updateWatermark(false);
         hideLockOverlay();
         clearInterval(state.countdownInterval);
+        clearTimeout(state.awayBlurTimer);
+        state.awayActive = false;
+        state.awayStartTs = null;
+        state.awayLoggedThisTrip = false;
       }
       if (state.view !== "student_result") clearResultUnlockTimer();
 
@@ -3184,7 +3459,7 @@ service cloud.firestore {
                 <span style="color: var(--accent);">trực tuyến chuẩn THPT 2025</span>
               </h1>
               <p class="text-sm sm:text-base n-text-2 leading-relaxed max-w-xl">
-                Hiển thị công thức LaTeX &amp; TikZ sắc nét, khóa quyền dữ liệu bằng Anonymous Auth, lưu nháp tự động khi rớt mạng, trộn đề cố định theo thí sinh và điều hành nóng ngay trong giờ thi.
+                Hiển thị công thức LaTeX &amp; TikZ sắc nét, khóa quyền dữ liệu bằng Anonymous Auth, lưu nháp tự động khi rớt mạng, trộn đề cố định theo thí sinh và giám sát đa nhiệm thời gian thực.
               </p>
               <div class="flex flex-wrap gap-2 text-xs n-text-2 pt-1">
                 <span class="px-3 py-1.5 rounded-xl n-card">Anonymous Auth + Rules chặt</span>
@@ -3355,7 +3630,7 @@ service cloud.firestore {
     }
 
     /* =========================================================================
-       11B. MÀN HÌNH LÀM BÀI THI CỦA HỌC SINH (TRỘN ĐỀ CỐ ĐỊNH, OFFLINE PILL, FULLSCREEN)
+       11B. MÀN HÌNH LÀM BÀI THI CỦA HỌC SINH
     ========================================================================= */
     function buildQuestionMapHtml(room, sess) {
       const layout = getExamLayoutForSession(room, sess?.id);
@@ -3446,10 +3721,14 @@ service cloud.firestore {
       const keyObj = APP_MODE === "demo" ? state.keysMap[room.id] : null;
       const computedScore = keyObj ? gradeSession(room, sess.answers, keyObj) : null;
 
+      clearTimeout(state.awayBlurTimer);
+      state.awayActive = false;
+      state.awayStartTs = null;
+      state.awayLoggedThisTrip = false;
+
       sess.logs = Array.isArray(sess.logs) ? sess.logs : [];
       sess.logs.push({ ts: now, type: "submit", detail: reasonMsg });
 
-      // Không gửi score / lockedByAdmin từ phía học sinh khi chạy Firebase thật để tuân thủ Security Rules
       const patch = {
         answers: sess.answers,
         status: "submitted",
@@ -3490,47 +3769,49 @@ service cloud.firestore {
 
       const flagBtnHtml = (qId) => {
         const active = Boolean(state.flaggedMap[qId]);
-        return `<button type="button" data-flag-q="${escapeHtml(qId)}" class="flag-btn ${active ? "flagged" : ""} px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1">
+        return `<button type="button" data-flag-q="${escapeHtml(qId)}" class="flag-btn ${active ? "flagged" : ""} px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${active ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
           <span>${active ? "Đã đánh dấu" : "Đánh dấu"}</span>
         </button>`;
       };
 
-      const p1Html = layout.p1.map(({ q, optOrder }, idx) => `
-        <article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-5 sm:p-6 space-y-4">
+      const p1Html = layout.p1.map(({ q, optOrder }, idx) => {
+        const gridCls = getOptionsGridClass(q.options);
+        return `
+        <article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-4 sm:p-6 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold" style="background: var(--accent-soft); color: var(--accent);">Phần I · Câu ${idx + 1}</span>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: var(--accent-soft); color: var(--accent);">Phần I · Câu ${idx + 1}</span>
             ${flagBtnHtml(q.id)}
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div class="${gridCls} pt-1">
             ${optOrder.map((origOi, displayOi) => {
               const selected = ans.p1?.[q.id] === origOi;
               return `<button type="button" data-p1-q="${escapeHtml(q.id)}" data-p1-opt="${origOi}" class="choice-option ${selected ? "selected" : ""} w-full text-left p-3 sm:p-3.5 rounded-xl flex items-start gap-3">
-                <span class="choice-badge w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0">${"ABCD"[displayOi]}</span>
-                <span class="exam-text-scale n-text flex-1 min-w-0">${renderLatexHtml(q.options?.[origOi] || "")}</span>
+                <span class="choice-badge w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${"ABCD"[displayOi]}</span>
+                <span class="exam-text-scale option-scroll-content n-text flex-1">${renderLatexHtml(q.options?.[origOi] || "")}</span>
               </button>`;
             }).join("")}
           </div>
-        </article>
-      `).join("");
+        </article>`;
+      }).join("");
 
       const p2Html = layout.p2.map(({ q }, idx) => {
         const cur = Array.isArray(ans.p2?.[q.id]) ? ans.p2[q.id] : [null, null, null, null];
-        return `<article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-5 sm:p-6 space-y-4">
+        return `<article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-4 sm:p-6 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold" style="background: var(--success-soft); color: var(--success);">Phần II · Câu ${idx + 1}</span>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: var(--success-soft); color: var(--success);">Phần II · Câu ${idx + 1}</span>
             ${flagBtnHtml(q.id)}
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
           <div class="rounded-xl border n-border divide-y n-border overflow-hidden">
             ${(q.statements || []).map((st, si) => `
-              <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
                 <div class="flex items-start gap-2.5 min-w-0 flex-1">
                   <span class="font-bold text-xs font-mono px-2 py-0.5 rounded n-subtle n-text shrink-0 mt-0.5">${"abcd"[si]})</span>
-                  <div class="exam-text-scale n-text flex-1 min-w-0">${renderLatexHtml(st)}</div>
+                  <div class="exam-text-scale q-scroll-box n-text flex-1">${renderLatexHtml(st)}</div>
                 </div>
                 <div class="ds-segment shrink-0 self-end sm:self-center">
                   <button type="button" data-p2-q="${escapeHtml(q.id)}" data-p2-idx="${si}" data-p2-val="true" class="ds-btn ${cur[si] === true ? "active-true" : ""}">Đúng</button>
@@ -3543,12 +3824,12 @@ service cloud.firestore {
       }).join("");
 
       const p3Html = layout.p3.map(({ q }, idx) => `
-        <article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-4 sm:p-6 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold" style="background: var(--warning-soft); color: var(--warning);">Phần III · Câu ${idx + 1}</span>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: var(--warning-soft); color: var(--warning);">Phần III · Câu ${idx + 1}</span>
             ${flagBtnHtml(q.id)}
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
           <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
             <label class="text-xs font-semibold n-text-2 shrink-0">Đáp số của bạn:</label>
@@ -3559,7 +3840,7 @@ service cloud.firestore {
       `).join("");
 
       const canShareScreen = supportsDisplayMedia();
-      const sharePillLabel = state.screenStream ? "Đang chia sẻ MH" : (canShareScreen ? "Chưa chia sẻ MH" : "Di động · Ghi hành vi");
+      const sharePillLabel = state.screenStream ? "Đang chia sẻ MH" : (canShareScreen ? "Chưa chia sẻ MH" : "Di động · Bắt đa nhiệm");
       const sharePillStyle = state.screenStream
         ? "background: var(--success-soft); color: var(--success);"
         : (canShareScreen ? "background: var(--warning-soft); color: var(--warning);" : "background: var(--bg-subtle); color: var(--text-secondary);");
@@ -3599,7 +3880,7 @@ service cloud.firestore {
           </div>
 
           <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-9 space-y-5">
+            <div class="lg:col-span-9 min-w-0 space-y-5">
               ${p1Html ? `<div class="space-y-4"><h2 class="text-sm font-bold uppercase tracking-wider n-text-2">Phần I · Trắc nghiệm nhiều lựa chọn</h2>${p1Html}</div>` : ""}
               ${p2Html ? `<div class="space-y-4 pt-2"><h2 class="text-sm font-bold uppercase tracking-wider n-text-2">Phần II · Trắc nghiệm Đúng / Sai</h2>${p2Html}</div>` : ""}
               ${p3Html ? `<div class="space-y-4 pt-2"><h2 class="text-sm font-bold uppercase tracking-wider n-text-2">Phần III · Câu hỏi trả lời ngắn</h2>${p3Html}</div>` : ""}
@@ -3608,7 +3889,7 @@ service cloud.firestore {
               </div>
             </div>
 
-            <aside class="hidden lg:block lg:col-span-3">
+            <aside class="hidden lg:block lg:col-span-3 min-w-0">
               <div class="sticky top-36 n-card rounded-2xl p-5">
                 <h3 class="text-sm font-bold n-text mb-3">Bản đồ câu hỏi</h3>
                 <div id="desktopQuestionMap">${buildQuestionMapHtml(room, sess)}</div>
@@ -3693,7 +3974,6 @@ service cloud.firestore {
       startRoomCountdown();
       triggerMathJax(root);
 
-      // Nhắc Toàn màn hình / Chia sẻ màn hình (ưu tiên theo thao tác người dùng)
       const needsFs = Boolean(room.requireFullscreen && supportsFullscreenApi() && !document.fullscreenElement && state.fullscreenPromptedFor !== sess.id);
       const needsShare = Boolean(room.requireScreenShare && !state.screenStream && sess.screenShareStatus === "pending");
 
@@ -3702,7 +3982,7 @@ service cloud.firestore {
         recordSilentViolation("fullscreen_unsupported", "Thiết bị di động không hỗ trợ API Toàn màn hình", 0, { countAsViolation: false });
       }
       if (needsShare && !canShareScreen) {
-        recordSilentViolation("screen_share_unsupported", "Trình duyệt điện thoại không hỗ trợ API chia sẻ màn hình (getDisplayMedia)", 0, {
+        recordSilentViolation("screen_share_unsupported", "Trình duyệt điện thoại/iPad không hỗ trợ API chia sẻ màn hình (getDisplayMedia)", 0, {
           countAsViolation: false, extraPatch: { screenShareStatus: "unsupported" }
         });
       }
@@ -3858,7 +4138,7 @@ service cloud.firestore {
     }
 
     /* =========================================================================
-       11D. MÀN HÌNH XEM LẠI BÀI LÀM & ĐÁP ÁN CHI TIẾT (THEO ĐÚNG THỨ TỰ TRỘN)
+       11D. MÀN HÌNH XEM LẠI BÀI LÀM & ĐÁP ÁN CHI TIẾT
     ========================================================================= */
     function renderStudentReview() {
       const room = state.rooms.find((r) => r.id === state.activeRoomId);
@@ -3876,27 +4156,28 @@ service cloud.firestore {
         const okOpt = keyData.p1?.[q.id];
         const isRight = stOpt === okOpt;
         if (!matchFilter(isRight)) return "";
-        return `<article class="n-card rounded-2xl p-5 space-y-3 border-l-4" style="border-left-color: ${isRight ? "var(--success)" : "var(--danger)"};">
+        const gridCls = getOptionsGridClass(q.options);
+        return `<article class="n-card rounded-2xl p-4 sm:p-5 space-y-3 border-l-4 overflow-hidden" style="border-left-color: ${isRight ? "var(--success)" : "var(--danger)"};">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold n-text">Phần I · Câu ${i + 1}</span>
             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: ${isRight ? "var(--success-soft)" : "var(--danger-soft)"}; color: ${isRight ? "var(--success)" : "var(--danger)"};">${isRight ? "Đúng" : "Sai"}</span>
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+          <div class="${gridCls} text-xs sm:text-sm">
             ${optOrder.map((origOi, displayOi) => {
               const cls = origOi === okOpt
                 ? "background: var(--success-soft); border-color: var(--success);"
                 : origOi === stOpt
                   ? "background: var(--danger-soft); border-color: var(--danger);"
                   : "border-color: var(--border-hairline);";
-              return `<div class="p-2.5 rounded-xl border flex items-start gap-2" style="${cls}">
-                <strong class="font-mono shrink-0">${"ABCD"[displayOi]}.</strong>
-                <span class="flex-1 min-w-0">${renderLatexHtml(q.options?.[origOi] || "")}</span>
+              return `<div class="review-option p-2.5 rounded-xl border flex items-start gap-2" style="${cls}">
+                <strong class="font-mono shrink-0 mt-0.5">${"ABCD"[displayOi]}.</strong>
+                <span class="option-scroll-content flex-1">${renderLatexHtml(q.options?.[origOi] || "")}</span>
               </div>`;
             }).join("")}
           </div>
-          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
+          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed q-scroll-box"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
         </article>`;
       }).join("");
 
@@ -3906,25 +4187,25 @@ service cloud.firestore {
         const correctCnt = okArr.filter((v, idx) => stArr[idx] === v).length;
         const isRight = correctCnt === 4;
         if (!matchFilter(isRight)) return "";
-        return `<article class="n-card rounded-2xl p-5 space-y-3 border-l-4" style="border-left-color: ${isRight ? "var(--success)" : "var(--warning)"};">
+        return `<article class="n-card rounded-2xl p-4 sm:p-5 space-y-3 border-l-4 overflow-hidden" style="border-left-color: ${isRight ? "var(--success)" : "var(--warning)"};">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold n-text">Phần II · Câu ${i + 1}</span>
             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent);">${correctCnt}/4 ý đúng</span>
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
-          <div class="rounded-xl border n-border divide-y n-border text-xs sm:text-sm">
+          <div class="rounded-xl border n-border divide-y n-border text-xs sm:text-sm overflow-hidden">
             ${(q.statements || []).map((st, si) => {
               const ok = stArr[si] === okArr[si];
-              return `<div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span class="flex-1 min-w-0"><strong>${"abcd"[si]})</strong> ${renderLatexHtml(st)}</span>
-                <span class="text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded-md" style="background: ${ok ? "var(--success-soft)" : "var(--danger-soft)"}; color: ${ok ? "var(--success)" : "var(--danger)"};">
+              return `<div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                <span class="q-scroll-box flex-1"><strong>${"abcd"[si]})</strong> ${renderLatexHtml(st)}</span>
+                <span class="text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded-md self-end sm:self-center" style="background: ${ok ? "var(--success-soft)" : "var(--danger-soft)"}; color: ${ok ? "var(--success)" : "var(--danger)"};">
                   Bạn: ${stArr[si] === true ? "Đ" : stArr[si] === false ? "S" : "—"} · ĐA: ${okArr[si] ? "Đ" : "S"}
                 </span>
               </div>`;
             }).join("")}
           </div>
-          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
+          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed q-scroll-box"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
         </article>`;
       }).join("");
 
@@ -3933,18 +4214,18 @@ service cloud.firestore {
         const okVal = keyData.p3?.[q.id] || "";
         const isRight = shortAnswersEqual(stVal, okVal);
         if (!matchFilter(isRight)) return "";
-        return `<article class="n-card rounded-2xl p-5 space-y-3 border-l-4" style="border-left-color: ${isRight ? "var(--success)" : "var(--danger)"};">
+        return `<article class="n-card rounded-2xl p-4 sm:p-5 space-y-3 border-l-4 overflow-hidden" style="border-left-color: ${isRight ? "var(--success)" : "var(--danger)"};">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold n-text">Phần III · Câu ${i + 1}</span>
             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: ${isRight ? "var(--success-soft)" : "var(--danger-soft)"}; color: ${isRight ? "var(--success)" : "var(--danger)"};">${isRight ? "Đúng" : "Sai"}</span>
           </div>
-          <div class="exam-text-scale n-text">${renderLatexHtml(q.stem)}</div>
+          <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
           <div class="flex flex-wrap gap-3 text-xs sm:text-sm">
             <span class="px-3 py-1.5 rounded-xl n-subtle">Bài làm: <strong class="font-mono">${escapeHtml(stVal || "Bỏ trống")}</strong></span>
             <span class="px-3 py-1.5 rounded-xl" style="background: var(--success-soft); color: var(--success);">Đáp án chuẩn: <strong class="font-mono">${escapeHtml(okVal)}</strong></span>
           </div>
-          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
+          ${keyData.solutions?.[q.id] ? `<div class="rounded-xl p-3 text-xs sm:text-sm n-subtle n-text-2 leading-relaxed q-scroll-box"><strong>Lời giải:</strong><div class="mt-1">${renderLatexHtml(keyData.solutions[q.id])}</div></div>` : ""}
         </article>`;
       }).join("");
 
@@ -4128,7 +4409,6 @@ service cloud.firestore {
                   try {
                     const { fsMod, db } = fb;
                     await fsMod.deleteDoc(fsMod.doc(db, "exam_rooms", r.id));
-                    // Dọn kèm subcollection ảnh con nếu có
                     const itemsSnap = await fsMod.getDocs(fsMod.collection(db, "exam_assets", r.id, "items"));
                     await Promise.all(itemsSnap.docs.map((d) => fsMod.deleteDoc(d.ref)));
                     await fsMod.deleteDoc(fsMod.doc(db, "exam_assets", r.id)).catch(() => {});
@@ -4173,7 +4453,6 @@ service cloud.firestore {
       renderAdminPanel();
     }
 
-    // Cộng thêm phút làm bài cho cả phòng
     async function addRoomExtraMinutes(room, mins) {
       const add = Math.max(1, Number(mins) || 5);
       const base = Math.max(Number(room.endAt || 0), Date.now());
@@ -4196,7 +4475,6 @@ service cloud.firestore {
       renderAdminMonitor(document.getElementById("adminTabContent"), false);
     }
 
-    // Hộp thoại gửi thông báo sửa đề tức thì (Broadcast Banner)
     function openBroadcastModal(room) {
       const cur = room.broadcastMessage?.text || "";
       openModal({
@@ -4243,7 +4521,6 @@ service cloud.firestore {
       });
     }
 
-    // Sửa nhanh đáp án & chấm lại toàn bộ học sinh đã nộp
     async function openQuickEditKeyModal(room) {
       const keyData = await ensureKeyLoadedForRoom(room.id);
       if (!keyData) return showToast("Không tải được khóa đáp án của phòng này.", "error");
@@ -4409,7 +4686,6 @@ service cloud.firestore {
       unsubMonitor = fsMod.onSnapshot(q, async (snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-        // Tính cờ trùng tên phía Giáo viên (vì Rules cấm học sinh đọc bài bạn)
         const nameCounts = {};
         list.forEach((s) => {
           const k = normalizeIdentity(s.studentName);
@@ -4417,7 +4693,6 @@ service cloud.firestore {
         });
         list.forEach((s) => { s.duplicateNameFlag = nameCounts[normalizeIdentity(s.studentName)] > 1; });
 
-        // Phát tiếng bíp nhẹ khi có cảnh báo vi phạm MỚI sau lần tải đầu
         let hasNewAlert = false;
         list.forEach((s) => {
           const curV = Number(s.violationCount || 0);
@@ -4431,7 +4706,6 @@ service cloud.firestore {
 
         state.sessions = [...state.sessions.filter((x) => x.roomId !== roomId), ...list];
 
-        // Tự chấm điểm bằng khóa mật nếu học sinh vừa nộp bài mà chưa có điểm
         const room = state.rooms.find((r) => r.id === roomId);
         const keyData = room ? await ensureKeyLoadedForRoom(roomId) : null;
         if (room && keyData) {
@@ -4552,7 +4826,7 @@ service cloud.firestore {
               </div>
             ` : `<div class="rounded-xl border border-dashed n-border p-3 text-xs n-muted">Chưa có ảnh chụp màn hình nào.</div>`}
             <div class="space-y-1.5">
-              <div class="text-xs font-semibold n-text">Dòng thời gian hành vi &amp; mã toàn vẹn SHA-256</div>
+              <div class="text-xs font-semibold n-text">Dòng thời gian hành vi &amp; mã toàn vẹn</div>
               <div class="rounded-xl border n-border divide-y n-border max-h-72 overflow-y-auto">
                 ${evList.length ? evList.slice().reverse().map((ev) => {
                   const m = getEventTypeMeta(ev.type);
@@ -4740,7 +5014,6 @@ service cloud.firestore {
           s.lockedByAdmin = !unlocking;
           const patch = { lockedByAdmin: s.lockedByAdmin };
           if (unlocking) {
-            // Đặt lại mốc ngưỡng tự khóa sau khi GV mở khóa nhưng vẫn GIỮ NGUYÊN tổng số vi phạm lịch sử
             s.autoLockReason = null;
             s.autoLockViolationBase = Number(s.violationCount || 0);
             s.autoLockAwayBase = Number(s.awaySeconds || 0);
@@ -4792,7 +5065,6 @@ service cloud.firestore {
       const lockedCount = allRoomSess.filter((s) => s.lockedByAdmin && s.status !== "submitted").length;
       const submittedCount = allRoomSess.filter((s) => s.status === "submitted").length;
 
-      // Chỉ cập nhật phần bảng & số liệu khi có snapshot realtime để không làm mất focus ô tìm kiếm
       if (onlyRefreshTable && document.getElementById("monitorTableBody")) {
         const tbody = document.getElementById("monitorTableBody");
         if (tbody) tbody.innerHTML = buildMonitorRowsHtml(room, allRoomSess);
@@ -4808,7 +5080,6 @@ service cloud.firestore {
       const ended = room.status === "ended" || Date.now() >= (room.endAt || 0);
       host.innerHTML = `
         <div class="space-y-4">
-          <!-- Thanh thống kê nhanh -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Tổng thí sinh</div><div id="monStatAll" class="text-xl font-bold font-mono n-text mt-0.5">${allRoomSess.length}</div></div>
             <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Đã nộp bài</div><div id="monStatSub" class="text-xl font-bold font-mono mt-0.5" style="color: var(--success);">${submittedCount}</div></div>
@@ -4816,7 +5087,6 @@ service cloud.firestore {
             <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Đang bị khóa</div><div id="monStatLock" class="text-xl font-bold font-mono mt-0.5" style="color: var(--danger);">${lockedCount}</div></div>
           </div>
 
-          <!-- Thanh điều hành nóng -->
           <div class="n-card rounded-2xl p-4 space-y-3">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
               <div class="flex flex-wrap items-center gap-2">
@@ -4855,7 +5125,7 @@ service cloud.firestore {
                 ${!ended ? `<button id="monitorEndRoomBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold n-btn-primary">Kết thúc &amp; Công bố ĐA</button>` : `<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-subtle n-text-2">Đã mở đáp án</span>`}
               </div>
             </div>
-            ${room.broadcastMessage?.text ? `<div class="rounded-xl px-3 py-2 text-xs" style="background: var(--warning-soft); color: var(--text-primary);"><strong>Đang phát thông báo:</strong> ${renderLatexHtml(room.broadcastMessage.text)}</div>` : ""}
+            ${room.broadcastMessage?.text ? `<div class="rounded-xl px-3 py-2 text-xs q-scroll-box" style="background: var(--warning-soft); color: var(--text-primary);"><strong>Đang phát thông báo:</strong> ${renderLatexHtml(room.broadcastMessage.text)}</div>` : ""}
           </div>
 
           <div class="n-card rounded-2xl overflow-hidden">
@@ -4919,7 +5189,7 @@ service cloud.firestore {
       if (room.broadcastMessage?.text) triggerMathJax(host);
     }
 
-    /* --- Tab 3: Tạo đề từ LaTeX (Thêm cấu hình Trộn đề, Toàn màn hình & Tự khóa ngưỡng vi phạm) --- */
+    /* --- Tab 3: Tạo đề từ LaTeX --- */
     function renderAdminCreate(host) {
       if (!host) return;
       if (!state.draftRoomCode) state.draftRoomCode = generateRoomCode();
@@ -4982,7 +5252,7 @@ service cloud.firestore {
                 <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
                   <input id="cRequireScreenShare" type="checkbox" ${state.draftRequireScreenShare ? "checked" : ""} class="mt-0.5 rounded" />
                   <span class="n-text-2 leading-relaxed">
-                    <strong class="n-text">Yêu cầu chia sẻ màn hình lưu ảnh bằng chứng</strong> (chỉ hỗ trợ trên máy tính Chrome/Edge; điện thoại iOS/Android tự chuyển sang ghi log hành vi).
+                    <strong class="n-text">Yêu cầu chia sẻ màn hình lưu ảnh bằng chứng</strong> (chỉ hỗ trợ trên máy tính — Chrome/Edge/Safari macOS; iPhone/iPad/Android tự chuyển sang ghi nhận đa nhiệm &amp; rời app).
                   </span>
                 </label>
               </div>
@@ -5025,7 +5295,7 @@ service cloud.firestore {
                 <div class="pt-2 border-t n-border space-y-2 max-h-[28rem] overflow-y-auto pr-1 text-xs">
                   <div class="font-semibold n-text-2">Xem trước nhanh (${ed.p1.length + ed.p2.length + ed.p3.length} câu):</div>
                   ${(ed.p1 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1">
+                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
                       <div class="flex items-center justify-between gap-2">
                         <strong class="n-text">P1 · Câu ${i + 1}</strong>
                         <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--success-soft); color: var(--success);">ĐA: ${"ABCD"[parsed.keyData.p1[q.id]] || "?"}</span>
@@ -5034,7 +5304,7 @@ service cloud.firestore {
                     </div>
                   `).join("")}
                   ${(ed.p2 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1">
+                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
                       <div class="flex items-center justify-between gap-2">
                         <strong class="n-text">P2 · Câu ${i + 1}</strong>
                         <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft); color: var(--accent);">ĐA: ${(parsed.keyData.p2[q.id] || []).map((v) => v ? "Đ" : "S").join("-")}</span>
@@ -5043,7 +5313,7 @@ service cloud.firestore {
                     </div>
                   `).join("")}
                   ${(ed.p3 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1">
+                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
                       <div class="flex items-center justify-between gap-2">
                         <strong class="n-text">P3 · Câu ${i + 1}</strong>
                         <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--warning-soft); color: var(--warning);">ĐA: ${escapeHtml(parsed.keyData.p3[q.id] || "—")}</span>
@@ -5162,7 +5432,7 @@ service cloud.firestore {
       if (parsed) triggerMathJax(host);
     }
 
-    /* --- Tab 4: Firebase & Rules (Anonymous Auth + Khóa ownerUid + Tách ảnh) --- */
+    /* --- Tab 4: Firebase & Rules --- */
     function renderAdminFirebase(host) {
       if (!host) return;
       const rules = generateFirestoreRules(state.rulesBossEmail);
@@ -5262,7 +5532,6 @@ service cloud.firestore {
       bindGlobalUiEvents();
       bindAntiCheatListeners();
 
-      // Định kỳ thử đồng bộ lại nếu còn đáp án/bằng chứng chờ mạng
       clearInterval(syncRetryInterval);
       syncRetryInterval = setInterval(() => {
         if (state.view === "student_exam" && navigator.onLine && (state.syncStatus === "offline" || state.syncStatus === "error")) {
