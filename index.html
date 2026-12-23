@@ -1,34 +1,40 @@
 <!DOCTYPE html>
-<html lang="vi" class="light">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="author" content="Nguyễn Thành Khoa" />
-  <meta name="copyright" content="© 2026 Nguyễn Thành Khoa - MathExam Studio" />
-  <title>MathExam Studio · Nguyễn Thành Khoa — Phòng Thi Toán Trực Tuyến</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>MathExam Studio — Phòng Thi Toán Trực Tuyến | Nguyễn Thành Khoa</title>
 
-  <!-- Phông chữ: Inter, Merriweather (Serif), JetBrains Mono -->
+  <!-- Font chữ hiện đại: Inter (mặc định), Merriweather (Serif), JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS CDN (bật chế độ tối bằng class .dark) -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
 
-  <!-- Thư viện tạo mã QR (có dự phòng nếu offline) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <!-- QRCode.js tạo mã QR phòng thi trực tiếp trên trình duyệt -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <!-- Cấu hình MathJax 3 cho công thức Toán học -->
+  <!-- Cấu hình MathJax v3 (tắt auto-typeset để gọi chủ động sau mỗi lần render) -->
   <script>
     window.MathJax = {
       tex: {
         inlineMath: [['$', '$'], ['\\(', '\\)']],
         displayMath: [['$$', '$$'], ['\\[', '\\]']],
         processEscapes: true,
-        packages: { '[+]': ['ams', 'boldsymbol'] }
+        processEnvironments: true
       },
       options: {
         skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      chtml: {
+        scale: 1,
+        matchFontHeight: true,
+        mtextInheritFont: true
       },
       startup: {
         typeset: false
@@ -37,57 +43,130 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 
-  <!-- Giao diện chuẩn Notion + Apple Glassmorphism + Chống tràn công thức + Watermark + TikZ Card -->
+  <!-- Giao diện chuẩn Notion + Apple Glassmorphism + Tone Xanh Biển + Dark Mode sâu dịu mắt -->
   <style>
     :root {
+      color-scheme: light;
       --app-font: 'Inter', system-ui, -apple-system, sans-serif;
-      --bg-canvas: #fafaf9;
-      --bg-subtle: #f4f4f1;
+      --header-h: 4.25rem;
+      --bg-canvas: #f8fbff;
+      --bg-subtle: #f0f6fc;
       --bg-card: #ffffff;
-      --bg-hover: #efefec;
-      --bg-header-glass: rgba(255, 255, 255, 0.86);
-      --border-hairline: #e7e7e4;
-      --border-strong: #d1d1cc;
-      --text-primary: #262522;
-      --text-secondary: #62615c;
-      --text-muted: #94938e;
-      --accent: #2383e2;
-      --accent-soft: #eaf4fe;
+      --bg-hover: #e6f0fa;
+      --bg-header-glass: rgba(255, 255, 255, 0.9);
+      --border-hairline: #dce7f3;
+      --border-strong: #c2d4e8;
+      --text-primary: #0f2537;
+      --text-secondary: #435c74;
+      --text-muted: #70889f;
+      --accent: #0284c7;
+      --accent-solid: #0284c7;
+      --accent-solid-hover: #0369a1;
+      --accent-hover: #0369a1;
+      --accent-deep: #0c4a6e;
+      --accent-soft: #e0f2fe;
+      --brand-pill-bg: #ffffff;
+      --brand-pill-border: #0c4a6e;
+      --brand-pill-shadow: #0369a1;
+      --author-pill-bg: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%);
+      --author-pill-text: #082f49;
+      --author-pill-border: #0369a1;
       --success: #0f7b6c;
-      --success-soft: #e6f4f1;
-      --danger: #d44c47;
-      --danger-soft: #fdeceb;
-      --warning: #b87c14;
-      --warning-soft: #fbf3db;
-      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
-      --shadow-card-hover: 0 6px 20px rgba(15, 23, 42, 0.07);
+      --success-solid: #0f7b6c;
+      --success-soft: #e6f7f3;
+      --danger: #dc2626;
+      --danger-solid: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --warning-solid: #d97706;
+      --warning-soft: #fef3c7;
+      --shadow-card: 0 1px 2px rgba(12, 74, 110, 0.05), 0 4px 16px rgba(12, 74, 110, 0.04);
+      --shadow-card-hover: 0 8px 22px rgba(12, 74, 110, 0.09);
       --exam-scale: 1;
     }
 
     html.dark {
-      --bg-canvas: #161617;
-      --bg-subtle: #1e1e20;
-      --bg-card: #222225;
-      --bg-hover: #2c2c30;
-      --bg-header-glass: rgba(22, 22, 23, 0.86);
-      --border-hairline: #2e2e32;
-      --border-strong: #414147;
-      --text-primary: #f0f0ee;
-      --text-secondary: #a8a8a3;
-      --text-muted: #787873;
-      --accent: #529cca;
-      --accent-soft: #1a2d3d;
-      --success: #4dab9a;
-      --success-soft: #172b27;
-      --danger: #e26d68;
-      --danger-soft: #36201f;
-      --warning: #d9a043;
-      --warning-soft: #332917;
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 16px rgba(0, 0, 0, 0.18);
-      --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.3);
+      color-scheme: dark;
+      --bg-canvas: #09111a;
+      --bg-subtle: #0e1926;
+      --bg-card: #122030;
+      --bg-hover: #1a2d42;
+      --bg-header-glass: rgba(9, 17, 26, 0.86);
+      --border-hairline: #1f3247;
+      --border-strong: #2d4663;
+      --text-primary: #edf4fb;
+      --text-secondary: #9bb3cb;
+      --text-muted: #708ba6;
+      --accent: #38bdf8;
+      --accent-solid: #0284c7;
+      --accent-solid-hover: #0369a1;
+      --accent-hover: #7dd3fc;
+      --accent-deep: #bae6fd;
+      --accent-soft: rgba(14, 165, 233, 0.16);
+      --brand-pill-bg: #122234;
+      --brand-pill-border: #2a5f8a;
+      --brand-pill-shadow: rgba(2, 132, 199, 0.45);
+      --author-pill-bg: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+      --author-pill-text: #f0f9ff;
+      --author-pill-border: #38bdf8;
+      --success: #34d399;
+      --success-solid: #059669;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --danger: #fb7185;
+      --danger-solid: #dc2626;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warning: #fbbf24;
+      --warning-solid: #d97706;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
+      --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.42);
+      scrollbar-color: #2d4663 #09111a;
     }
 
     * { box-sizing: border-box; }
+
+    /* Thanh cuộn tinh gọn, đồng bộ giao diện sáng/tối */
+    html.dark ::-webkit-scrollbar { width: 8px; height: 8px; }
+    html.dark ::-webkit-scrollbar-track { background: #09111a; }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #274059;
+      border-radius: 999px;
+      border: 2px solid #09111a;
+    }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: #38587a; }
+    html.dark select option {
+      background-color: #122030;
+      color: #edf4fb;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 0.9;
+    }
+    input[type="checkbox"] { accent-color: var(--accent-solid); }
+    code {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      padding: 0.08rem 0.35rem;
+      border-radius: 0.35rem;
+      font-size: 0.9em;
+    }
+    mjx-container {
+      max-width: 100%;
+    }
+    mjx-container[display="true"] {
+      display: block !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    html.dark mjx-container { color: var(--text-primary); }
+    html.dark #appModalPanel,
+    html.dark #fontMenu {
+      border-color: var(--border-strong);
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.58);
+    }
 
     html, body {
       margin: 0;
@@ -147,20 +226,158 @@
 
     .hero-mesh {
       background-image:
-        radial-gradient(at 14% 8%, rgba(35, 131, 226, 0.09) 0px, transparent 44%),
-        radial-gradient(at 88% 12%, rgba(15, 123, 108, 0.09) 0px, transparent 44%);
+        radial-gradient(at 14% 8%, rgba(2, 132, 199, 0.12) 0px, transparent 46%),
+        radial-gradient(at 88% 12%, rgba(14, 165, 233, 0.1) 0px, transparent 46%),
+        radial-gradient(at 52% 96%, rgba(6, 182, 212, 0.08) 0px, transparent 42%);
     }
     html.dark .hero-mesh {
       background-image:
-        radial-gradient(at 14% 8%, rgba(82, 156, 202, 0.14) 0px, transparent 45%),
-        radial-gradient(at 88% 12%, rgba(77, 171, 154, 0.12) 0px, transparent 45%);
+        radial-gradient(at 14% 8%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 14%, rgba(2, 132, 199, 0.16) 0px, transparent 46%),
+        radial-gradient(at 50% 100%, rgba(12, 74, 110, 0.18) 0px, transparent 50%);
     }
 
+    /* Cụm khung Pill thương hiệu, tên tác giả & trạng thái (Tone xanh biển) */
+    .brand-pill {
+      background: var(--brand-pill-bg);
+      border: 2px solid var(--brand-pill-border);
+      box-shadow: 0 3px 0 var(--brand-pill-shadow);
+      color: var(--accent-deep);
+      border-radius: 9999px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .brand-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 var(--brand-pill-shadow);
+    }
+    .brand-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--brand-pill-shadow);
+    }
+    html.dark .brand-pill:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 4px 0 rgba(56, 189, 248, 0.45);
+    }
+    .brand-logo-tile {
+      background: linear-gradient(145deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%);
+      border: 1.5px solid #0c4a6e;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(12, 74, 110, 0.25);
+    }
+    html.dark .brand-logo-tile {
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+    .author-pill {
+      background: var(--author-pill-bg);
+      color: var(--author-pill-text);
+      border: 2px solid var(--author-pill-border);
+      box-shadow: 0 3px 0 var(--brand-pill-shadow);
+      border-radius: 9999px;
+      letter-spacing: -0.01em;
+    }
+    html.dark .author-pill {
+      box-shadow: 0 3px 0 rgba(3, 105, 161, 0.5);
+    }
+    .status-pill-framed {
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 3px 0 rgba(12, 74, 110, 0.18);
+      border-radius: 9999px;
+      transition: all 0.18s ease;
+    }
+    .status-pill-ok {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: #0d9488;
+      box-shadow: 0 3px 0 rgba(13, 148, 136, 0.28);
+    }
+    html.dark .status-pill-ok {
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.5);
+      box-shadow: 0 3px 0 rgba(5, 150, 105, 0.3);
+    }
+    .status-pill-qr {
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      border-color: var(--accent);
+      box-shadow: 0 3px 0 rgba(2, 132, 199, 0.28);
+    }
+    html.dark .status-pill-qr {
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.52);
+      box-shadow: 0 3px 0 rgba(2, 132, 199, 0.32);
+    }
+    .status-pill-demo {
+      background: var(--warning-soft);
+      color: #92400e;
+      border-color: #d97706;
+      box-shadow: 0 3px 0 rgba(217, 119, 6, 0.28);
+    }
+    html.dark .status-pill-demo {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.5);
+      box-shadow: 0 3px 0 rgba(180, 83, 9, 0.35);
+    }
+
+    /* Nổi bật cảnh báo trên Bảng Giám sát trực tiếp */
+    .mon-stat-warn-active {
+      background: var(--warning-soft) !important;
+      border: 2px solid var(--warning) !important;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.16) !important;
+    }
+    .mon-stat-danger-active {
+      background: var(--danger-soft) !important;
+      border: 2px solid var(--danger) !important;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.18) !important;
+    }
+    .mon-row-warn {
+      background-color: #fffbeb;
+    }
+    .mon-row-warn:hover {
+      background-color: #fef3c7 !important;
+    }
+    .mon-row-warn > td:first-child {
+      border-left: 5px solid #d97706;
+    }
+    .mon-row-danger {
+      background-color: #fef2f2;
+    }
+    .mon-row-danger:hover {
+      background-color: #fee2e2 !important;
+    }
+    .mon-row-danger > td:first-child {
+      border-left: 5px solid #dc2626;
+    }
+    html.dark .mon-row-warn {
+      background-color: rgba(245, 158, 11, 0.11);
+    }
+    html.dark .mon-row-warn:hover {
+      background-color: rgba(245, 158, 11, 0.19) !important;
+    }
+    html.dark .mon-row-danger {
+      background-color: rgba(239, 68, 68, 0.14);
+    }
+    html.dark .mon-row-danger:hover {
+      background-color: rgba(239, 68, 68, 0.22) !important;
+    }
+    .mon-alert-pill-danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.35);
+    }
+    .mon-alert-pill-warn {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(180, 83, 9, 0.3);
+    }
+
+    /* Ô nhập & Nút bấm */
     .n-input {
       background-color: var(--bg-card);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    html.dark .n-input {
+      background-color: var(--bg-subtle);
     }
     .n-input:focus {
       outline: none;
@@ -169,51 +386,61 @@
     }
 
     .n-btn-primary {
-      background-color: var(--accent);
+      background-color: var(--accent-solid);
       color: #ffffff;
-      box-shadow: 0 1px 2px rgba(35, 131, 226, 0.25);
-      transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+      transition: background-color 0.15s ease, filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
     }
     .n-btn-primary:hover:not(:disabled) {
-      filter: brightness(1.06);
-      box-shadow: 0 4px 12px rgba(35, 131, 226, 0.28);
+      background-color: var(--accent-solid-hover);
+      box-shadow: 0 5px 14px rgba(2, 132, 199, 0.34);
     }
-    .n-btn-primary:active:not(:disabled) { transform: scale(0.985); }
-    .n-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-
+    html.dark .n-btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.28);
+    }
+    html.dark .n-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.32);
+    }
     .n-btn-ghost {
-      background-color: transparent;
-      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
       color: var(--text-primary);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .n-btn-ghost:hover:not(:disabled) {
       background-color: var(--bg-hover);
-      border-color: var(--border-strong);
+      border-color: var(--accent);
+    }
+    .n-btn-primary:disabled,
+    .n-btn-ghost:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
-    /* Lưới phương án chống tràn tuyệt đối (luôn dùng minmax(0, 1fr)) */
+    /* Lưới phương án chống tràn tuyệt đối (tự chuyển 1 cột khi công thức dài) */
     .options-grid-1,
     .options-grid-md-2,
     .options-grid-sm-2 {
       display: grid;
       gap: 0.625rem;
-      grid-template-columns: minmax(0, 1fr);
-      width: 100%;
-      max-width: 100%;
-    }
-    @media (min-width: 480px) {
-      .options-grid-sm-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 768px) {
-      .options-grid-md-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    .choice-option,
-    .review-option {
       min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
+      width: 100%;
+    }
+    .options-grid-1 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .options-grid-md-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 640px) {
+      .options-grid-md-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .options-grid-sm-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .option-scroll-content,
@@ -224,6 +451,13 @@
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
+    }
+
+    .choice-option,
+    .review-option {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .choice-option {
@@ -247,9 +481,12 @@
       box-shadow: 0 0 0 1px var(--accent);
     }
     .choice-option.selected .choice-badge {
-      background-color: var(--accent);
+      background-color: var(--accent-solid);
       color: #ffffff;
-      border-color: var(--accent);
+      border-color: var(--accent-solid);
+    }
+    html.dark .choice-option.selected {
+      box-shadow: 0 0 0 1px var(--accent), 0 4px 14px rgba(14, 165, 233, 0.14);
     }
 
     .ds-segment {
@@ -270,14 +507,14 @@
     }
     .ds-btn:hover { color: var(--text-primary); }
     .ds-btn.active-true {
-      background-color: var(--success);
+      background-color: var(--success-solid);
       color: #ffffff;
-      box-shadow: 0 1px 4px rgba(15, 123, 108, 0.25);
+      box-shadow: 0 1px 4px rgba(5, 150, 105, 0.3);
     }
     .ds-btn.active-false {
-      background-color: var(--danger);
+      background-color: var(--danger-solid);
       color: #ffffff;
-      box-shadow: 0 1px 4px rgba(212, 76, 71, 0.25);
+      box-shadow: 0 1px 4px rgba(220, 38, 38, 0.3);
     }
 
     .flag-btn {
@@ -330,167 +567,154 @@
       overflow-x: auto;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
-    .tikz-figure-box svg,
-    .tikz-figure-box img {
-      max-width: 100%;
-      height: auto;
-      display: block;
+    html.dark .tikz-figure-box {
+      background-color: #eef3f8;
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
     }
+    html.dark .tikz-figure-box mjx-container { color: #111827; }
 
-    /* MathJax: Công thức khối ($$...$$) cuộn ngang mượt; công thức ngắn giữ đúng đường cơ sở */
-    mjx-container[display="true"] {
-      display: block !important;
-      max-width: 100% !important;
-      overflow-x: auto !important;
-      overflow-y: hidden !important;
-      -webkit-overflow-scrolling: touch;
-      margin: 0.45rem 0 !important;
-      padding: 0.25rem 0.1rem !important;
-      scrollbar-width: thin;
-    }
-    mjx-container:not([display="true"]) {
-      max-width: 100%;
-      overflow-y: hidden;
-    }
-    .option-scroll-content mjx-container:not([display="true"]) {
-      max-width: none !important;
-    }
-    @media (max-width: 640px) {
-      .choice-option mjx-container,
-      .review-option mjx-container,
-      mjx-container[display="true"] {
-        font-size: 0.92em;
-      }
-    }
-
-    /* Bảng LaTeX responsive không bao giờ bị cắt mép trái khi cuộn ngang */
+    /* Bảng số liệu chuyển đổi từ \begin{tabular} — không cắt mép trái trên điện thoại */
     .latex-table-wrap {
       display: block;
       width: 100%;
       max-width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      margin: 0.75rem 0;
-      text-align: center;
-      scrollbar-width: thin;
+      margin: 0.7rem 0;
+      padding-bottom: 0.15rem;
+      text-align: left;
     }
     .latex-table {
-      display: inline-table;
-      margin: 0 auto;
       border-collapse: collapse;
+      margin: 0 auto;
       font-size: 0.92em;
       background-color: var(--bg-card);
       color: var(--text-primary);
-      border-radius: 0.65rem;
-      overflow: hidden;
     }
-    .latex-table td,
-    .latex-table th {
-      padding: 0.45rem 0.75rem;
-      min-width: 2.25rem;
+    .latex-table td {
+      padding: 0.45rem 0.7rem;
       white-space: nowrap;
+      vertical-align: middle;
     }
-    .latex-table.bordered td,
-    .latex-table.bordered th { border: 1px solid var(--border-strong); }
-    .latex-table tr:first-child td,
-    .latex-table tr:first-child th {
+    .latex-table.bordered td {
+      border: 1px solid var(--border-strong);
+    }
+    .latex-table.bordered tr:first-child td {
       background-color: var(--bg-subtle);
       font-weight: 600;
     }
 
-    @keyframes fadeSlideUp {
+    /* Hoạt ảnh mượt & chấm nhịp */
+    @keyframes enterFadeUp {
       from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .animate-enter { animation: fadeSlideUp 0.24s ease-out both; }
-
-    @keyframes ringDraw {
-      from { stroke-dashoffset: 339.292; }
+    .animate-enter {
+      animation: enterFadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .score-ring-arc {
-      transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-      animation: ringDraw 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
     @keyframes pulseDot {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50%      { opacity: 0.45; transform: scale(0.85); }
+      50% { opacity: 0.45; transform: scale(0.84); }
     }
-    .dot-pulse { animation: pulseDot 1.2s ease-in-out infinite; }
+    .dot-pulse {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+    .score-ring-arc {
+      transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     @media print {
-      body.exam-active { display: none !important; }
+      #watermarkLayer, #appHeader, #appFooter, #scrollTopBtn, #toastStack {
+        display: none !important;
+      }
     }
   </style>
 </head>
 <body class="font-default scale-md min-h-screen flex flex-col">
+  <!-- Lớp đóng dấu Watermark chìm trong giờ làm bài -->
+  <div id="watermarkLayer" class="hidden"></div>
 
-  <!-- Lớp Watermark phủ mờ khi học sinh đang làm bài -->
-  <div id="watermarkLayer" class="hidden" aria-hidden="true"></div>
+  <!-- Thanh đầu trang kính mờ tone xanh biển + Cụm Pill Thương hiệu & Tác giả -->
+  <header id="appHeader" class="sticky top-0 z-40 w-full n-header-glass border-b n-border">
+    <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2.5">
+      <!-- Cụm trái: Logo + Tên web + Nhãn tác giả + Trạng thái kết nối -->
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <button id="brandHomeBtn" type="button" class="brand-pill px-2.5 sm:px-3.5 py-1.5 inline-flex items-center gap-2 cursor-pointer shrink-0">
+          <span class="brand-logo-tile inline-flex items-center justify-center w-7 h-7 rounded-lg shrink-0">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 16.2C7 16.2 8.2 7.5 12 7.5s5 8.7 7.5 8.7" stroke-width="2.4" />
+              <circle cx="12" cy="7.5" r="2" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2" />
+            </svg>
+          </span>
+          <span class="font-extrabold text-sm sm:text-[15px] tracking-tight whitespace-nowrap n-text">
+            MathExam <span style="color: var(--accent);">Studio</span>
+          </span>
+        </button>
 
-  <!-- Thanh điều hướng trên cùng (Glassmorphism) -->
-  <header id="appHeader" class="sticky top-0 z-40 n-header-glass border-b n-border">
-    <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 min-w-0 rounded-2xl px-2 py-1.5 n-hover transition text-left">
-        <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, #2383e2, #0f7b6c);">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19L12 4l8 15" />
-            <path d="M7.5 13.5h9" />
+        <span class="author-pill hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-[13px] font-extrabold whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
           </svg>
+          <span>Nguyễn Thành Khoa</span>
         </span>
-        <span class="min-w-0 leading-tight">
-          <span class="block font-bold text-sm sm:text-[15px] tracking-tight truncate n-text">MathExam Studio</span>
-          <span class="block text-[10.5px] font-medium truncate n-muted">by Nguyễn Thành Khoa</span>
-        </span>
-      </button>
 
-      <div id="modeBadgeWrap" class="hidden md:flex items-center gap-2">
-        <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium n-subtle n-text-2 border n-border">
-          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span>Đang khởi tạo...</span>
-        </span>
+        <div id="modeBadge" class="status-pill-framed status-pill-ok inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse"></span>
+          <span>Đang kết nối...</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <!-- Cụm phải: Tùy chỉnh hiển thị, Âm thanh, Dark Mode & Thoát GV -->
+      <div class="flex items-center gap-1.5 shrink-0">
         <div class="relative">
-          <button id="fontMenuBtn" type="button" title="Đổi kiểu chữ &amp; cỡ chữ" class="h-9 px-2.5 rounded-xl n-btn-ghost flex items-center gap-1.5 text-xs font-medium">
-            <span class="text-sm font-serif leading-none">Aa</span>
-            <span class="hidden sm:inline">Hiển thị</span>
+          <button id="fontMenuBtn" type="button" title="Tùy chỉnh font & cỡ chữ"
+            class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost inline-flex items-center gap-1.5">
+            <span class="font-serif font-bold text-sm leading-none">Aa</span>
+            <span class="hidden md:inline">Hiển thị</span>
           </button>
-          <div id="fontMenu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl n-card shadow-xl p-2 z-50">
-            <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider n-muted">Kiểu chữ</p>
-            <button type="button" data-font="font-default" class="font-choice w-full text-left px-2.5 py-2 rounded-xl text-sm n-hover flex items-center justify-between">
-              <span style="font-family: Inter, sans-serif;">Mặc định (Inter)</span>
-              <span class="check text-xs opacity-0" style="color: var(--accent);">✓</span>
-            </button>
-            <button type="button" data-font="font-apple" class="font-choice w-full text-left px-2.5 py-2 rounded-xl text-sm n-hover flex items-center justify-between">
-              <span style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;">MacBook (SF Pro)</span>
-              <span class="check text-xs opacity-0" style="color: var(--accent);">✓</span>
-            </button>
-            <button type="button" data-font="font-serif" class="font-choice w-full text-left px-2.5 py-2 rounded-xl text-sm n-hover flex items-center justify-between">
-              <span style="font-family: Merriweather, serif;">Serif (Merriweather)</span>
-              <span class="check text-xs opacity-0" style="color: var(--accent);">✓</span>
-            </button>
-            <button type="button" data-font="font-mono" class="font-choice w-full text-left px-2.5 py-2 rounded-xl text-sm n-hover flex items-center justify-between">
-              <span style="font-family: 'JetBrains Mono', monospace;">Mono (Consolas)</span>
-              <span class="check text-xs opacity-0" style="color: var(--accent);">✓</span>
-            </button>
 
-            <div class="my-1.5 border-t n-border"></div>
-            <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider n-muted">Cỡ chữ đề thi</p>
-            <div class="grid grid-cols-4 gap-1 px-1 pb-1">
-              <button type="button" data-scale="scale-sm" class="scale-choice py-1.5 rounded-lg text-xs font-semibold n-btn-ghost">A-</button>
-              <button type="button" data-scale="scale-md" class="scale-choice py-1.5 rounded-lg text-xs font-semibold n-btn-ghost">A</button>
-              <button type="button" data-scale="scale-lg" class="scale-choice py-1.5 rounded-lg text-xs font-semibold n-btn-ghost">A+</button>
-              <button type="button" data-scale="scale-xl" class="scale-choice py-1.5 rounded-lg text-xs font-semibold n-btn-ghost">A++</button>
+          <div id="fontMenu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl n-card shadow-2xl p-3 space-y-3 z-50 animate-enter">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider n-muted px-2 mb-1.5">Kiểu chữ</div>
+              <div class="space-y-0.5 text-xs">
+                <button type="button" data-font="font-default" class="font-choice w-full px-2.5 py-2 rounded-xl flex items-center justify-between n-hover n-text">
+                  <span style="font-family: 'Inter', sans-serif;">Inter (Hiện đại)</span>
+                  <span class="check font-bold" style="color: var(--accent);">✓</span>
+                </button>
+                <button type="button" data-font="font-apple" class="font-choice w-full px-2.5 py-2 rounded-xl flex items-center justify-between n-hover n-text">
+                  <span style="font-family: -apple-system, BlinkMacSystemFont, sans-serif;">Hệ thống (SF / Segoe)</span>
+                  <span class="check font-bold opacity-0" style="color: var(--accent);">✓</span>
+                </button>
+                <button type="button" data-font="font-serif" class="font-choice w-full px-2.5 py-2 rounded-xl flex items-center justify-between n-hover n-text">
+                  <span style="font-family: 'Merriweather', serif;">Serif (Sách giáo khoa)</span>
+                  <span class="check font-bold opacity-0" style="color: var(--accent);">✓</span>
+                </button>
+                <button type="button" data-font="font-mono" class="font-choice w-full px-2.5 py-2 rounded-xl flex items-center justify-between n-hover n-text">
+                  <span style="font-family: 'JetBrains Mono', monospace;">Mono (Kỹ thuật)</span>
+                  <span class="check font-bold opacity-0" style="color: var(--accent);">✓</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t n-border">
+              <div class="text-[11px] font-bold uppercase tracking-wider n-muted px-2 mb-1.5">Cỡ chữ đề thi</div>
+              <div class="grid grid-cols-4 gap-1 px-1">
+                <button type="button" data-scale="scale-sm" class="scale-choice py-1.5 rounded-lg border n-border text-xs font-semibold n-text-2">Nhỏ</button>
+                <button type="button" data-scale="scale-md" class="scale-choice py-1.5 rounded-lg border n-border text-xs font-semibold n-text-2">Vừa</button>
+                <button type="button" data-scale="scale-lg" class="scale-choice py-1.5 rounded-lg border n-border text-xs font-semibold n-text-2">Lớn</button>
+                <button type="button" data-scale="scale-xl" class="scale-choice py-1.5 rounded-lg border n-border text-xs font-semibold n-text-2">Rất lớn</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <button id="soundToggleBtn" type="button" title="Bật/tắt âm thanh" class="h-9 w-9 rounded-xl n-btn-ghost flex items-center justify-center">
+        <button id="soundToggleBtn" type="button" title="Bật/tắt âm thanh"
+          class="w-9 h-9 rounded-xl n-btn-ghost flex items-center justify-center shrink-0">
           <svg id="soundOnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
           </svg>
           <svg id="soundOffIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -499,42 +723,46 @@
           </svg>
         </button>
 
-        <button id="themeToggleBtn" type="button" title="Chuyển chế độ Sáng / Tối" class="h-9 w-9 rounded-xl n-btn-ghost flex items-center justify-center">
+        <button id="themeToggleBtn" type="button" title="Đổi giao diện Sáng / Tối"
+          class="w-9 h-9 rounded-xl n-btn-ghost flex items-center justify-center shrink-0">
           <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
           </svg>
           <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
         </button>
 
-        <button id="adminSignOutBtn" type="button" class="hidden h-9 px-3 rounded-xl n-btn-ghost text-xs font-medium">
-          Thoát GV
-        </button>
+        <button id="adminSignOutBtn" type="button"
+          class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold n-btn-ghost shrink-0">Thoát GV</button>
       </div>
     </div>
   </header>
 
-  <!-- Nội dung chính động -->
-  <main id="appRoot" class="flex-1 w-full min-w-0"></main>
+  <!-- Nội dung chính được điều phối bằng JS -->
+  <main id="appRoot" class="flex-1 w-full"></main>
 
   <!-- Chân trang nhận diện bản quyền tác giả Nguyễn Thành Khoa -->
   <footer id="appFooter" class="w-full border-t n-border n-subtle mt-auto">
-    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs n-text-2">
-      <div class="flex items-center gap-2 text-center sm:text-left">
-        <span class="inline-flex items-center justify-center w-5 h-5 rounded-md text-[10px] font-bold text-white shrink-0" style="background: linear-gradient(135deg, #2383e2, #0f7b6c);">K</span>
-        <span>
-          © 2026 <strong class="n-text">MathExam Studio</strong> · Phát triển &amp; Bản quyền thuộc về <strong class="n-text">Nguyễn Thành Khoa</strong>
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-center text-xs sm:text-[13px] n-text-2">
+      <div class="flex items-center gap-2 text-center">
+        <span class="brand-logo-tile inline-flex items-center justify-center w-5 h-5 rounded-md shrink-0">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 16.2C7 16.2 8.2 7.5 12 7.5s5 8.7 7.5 8.7" stroke-width="2.5" />
+            <circle cx="12" cy="7.5" r="2" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2" />
+          </svg>
         </span>
-      </div>
-      <div class="flex items-center gap-3 text-[11px] n-muted">
-        <span>Phòng thi Toán trực tuyến</span>
-        <span>•</span>
-        <span>Anonymous Auth · Seeded Shuffle · Giám sát thời gian thực</span>
+        <span>
+          © 2026 <strong class="n-text font-bold">MathExam <span style="color: var(--accent);">Studio</span></strong> · Phát triển bởi <strong class="n-text font-bold">Nguyễn Thành Khoa</strong>
+        </span>
       </div>
     </div>
   </footer>
@@ -763,14 +991,26 @@
       return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
     }
 
+    function formatDurationVi(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      if (s < 60) return `${s}s`;
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${h}g ${String(m).padStart(2, "0")}p`;
+      return r > 0 ? `${m}p ${String(r).padStart(2, "0")}s` : `${m}p`;
+    }
+
     function formatDateTime(ts) {
       if (!ts) return "—";
       try {
-        return new Date(ts).toLocaleString("vi-VN", {
-          hour: "2-digit", minute: "2-digit", second: "2-digit",
-          day: "2-digit", month: "2-digit"
-        });
-      } catch (_) { return "—"; }
+        const d = new Date(Number(ts));
+        if (Number.isNaN(d.getTime())) return "—";
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      } catch (_) {
+        return "—";
+      }
     }
 
     function copyTextSafe(text) {
@@ -786,6 +1026,12 @@
         document.body.removeChild(ta);
         return ok;
       } catch (_) { return false; }
+    }
+
+    function syncHeaderHeightVar() {
+      const hdr = document.getElementById("appHeader");
+      if (!hdr) return;
+      document.documentElement.style.setProperty("--header-h", `${hdr.offsetHeight || 68}px`);
     }
 
     // Ước lượng độ dài hiển thị của 1 phương án để tự đổi lưới 1 cột / 2 cột chống đè công thức
@@ -1164,7 +1410,7 @@
         return;
       }
       const isDark = document.documentElement.classList.contains("dark");
-      const color = isDark ? "#ffffff" : "#111827";
+      const color = isDark ? "#ffffff" : "#0c4a6e";
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="170">
         <text x="16" y="88" transform="rotate(-22 160 85)" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="${color}">${escapeHtml(text)}</text>
         <text x="48" y="114" transform="rotate(-22 160 85)" font-family="Inter, sans-serif" font-size="10" fill="${color}">MathExam Studio · ${escapeHtml(APP_AUTHOR)}</text>
@@ -1235,14 +1481,18 @@
     function updateModeBadge() {
       const badge = document.getElementById("modeBadge");
       if (!badge) return;
+      badge.classList.remove("status-pill-ok", "status-pill-qr", "status-pill-demo");
       if (isStudentQrMode()) {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500"></span><span>Chế độ Thí sinh · ${escapeHtml(getQrRoomCode())}</span>`;
+        badge.classList.add("status-pill-qr");
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span><span>Thí sinh · ${escapeHtml(getQrRoomCode())}</span>`;
         return;
       }
       if (APP_MODE === "custom_firebase") {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Firebase riêng (Realtime + Auth)</span>`;
+        badge.classList.add("status-pill-ok");
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse"></span><span>Firebase trực tuyến</span>`;
       } else {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Chế độ Demo (Offline)</span>`;
+        badge.classList.add("status-pill-demo");
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span><span>Chế độ Demo (Offline)</span>`;
       }
     }
 
@@ -1345,14 +1595,14 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
         <text x="290" y="186" font-size="12" font-style="italic" fill="#1e293b">x</text>
         <text x="167" y="26" font-size="12" font-style="italic" fill="#1e293b">y</text>
         <text x="148" y="184" font-size="11" fill="#475569">O</text>
-        <path d="M 68,185 C 88,65 112,30 120,30 C 145,30 175,170 200,170 C 218,170 236,125 256,25" fill="none" stroke="#2383e2" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 68,185 C 88,65 112,30 120,30 C 145,30 175,170 200,170 C 218,170 236,125 256,25" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
         <line x1="120" y1="30" x2="120" y2="170" stroke="#94a3b8" stroke-dasharray="4 3"/>
         <line x1="120" y1="30" x2="160" y2="30" stroke="#94a3b8" stroke-dasharray="4 3"/>
-        <circle cx="120" cy="30" r="3.5" fill="#d44c47"/>
+        <circle cx="120" cy="30" r="3.5" fill="#dc2626"/>
         <circle cx="200" cy="170" r="3.5" fill="#0f7b6c"/>
         <text x="111" y="184" font-size="11" fill="#1e293b">-1</text>
         <text x="197" y="184" font-size="11" fill="#1e293b">1</text>
-        <text x="166" y="34" font-size="11" font-weight="600" fill="#d44c47">4</text>
+        <text x="166" y="34" font-size="11" font-weight="600" fill="#dc2626">4</text>
         <text x="146" y="104" font-size="11" fill="#475569">2</text>
       </svg>`;
 
@@ -1547,11 +1797,11 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
 
       const demoEvidenceSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270">
         <rect width="480" height="270" fill="#f8fafc"/>
-        <rect x="0" y="0" width="480" height="32" fill="#1e293b"/>
+        <rect x="0" y="0" width="480" height="32" fill="#0c4a6e"/>
         <circle cx="18" cy="16" r="5" fill="#ef4444"/><circle cx="34" cy="16" r="5" fill="#f59e0b"/><circle cx="50" cy="16" r="5" fill="#22c55e"/>
-        <text x="72" y="20" font-family="Inter, sans-serif" font-size="11" fill="#e2e8f0">MathExam Studio — Ảnh minh họa bằng chứng (Chế độ Demo)</text>
+        <text x="72" y="20" font-family="Inter, sans-serif" font-size="11" fill="#e0f2fe">MathExam Studio — Ảnh minh họa bằng chứng (Chế độ Demo)</text>
         <rect x="24" y="54" width="432" height="190" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-        <text x="44" y="88" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Trần Quốc Bảo · 12A2 · Đề TOAN25</text>
+        <text x="44" y="88" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#0f2537">Trần Quốc Bảo · 12A2 · Đề TOAN25</text>
         <text x="44" y="114" font-family="Inter, sans-serif" font-size="12" fill="#dc2626" font-weight="600">Sự kiện: Phát hiện phím PrintScreen (Tiến độ: 3/8 câu)</text>
         <rect x="44" y="132" width="260" height="14" rx="7" fill="#e2e8f0"/>
         <rect x="44" y="158" width="340" height="14" rx="7" fill="#e2e8f0"/>
@@ -2593,7 +2843,6 @@ service cloud.firestore {
               p3: { ...(remote.answers?.p3 || {}), ...(pending.answers.p3 || {}) }
             };
           }
-          // Giữ các bộ đếm cảnh báo chưa kịp đồng bộ lên Firestore
           if ((pending.violationCount || 0) > (remote.violationCount || 0)) merged.violationCount = pending.violationCount;
           if ((pending.awaySeconds || 0) > (remote.awaySeconds || 0)) merged.awaySeconds = pending.awaySeconds;
           if ((pending.evidenceCount || 0) > (remote.evidenceCount || 0)) merged.evidenceCount = pending.evidenceCount;
@@ -2619,7 +2868,7 @@ service cloud.firestore {
         } else if (state.view === "student_result") {
           renderStudentResult();
         }
-      });
+      }, () => {});
 
       unsubActiveRoom = fsMod.onSnapshot(fsMod.doc(db, "exam_rooms", room.id), (snap) => {
         if (!snap.exists()) return;
@@ -2646,7 +2895,7 @@ service cloud.firestore {
         } else if (state.view === "student_result" && state.activeRoomId === updatedRoom.id) {
           renderStudentResult();
         }
-      });
+      }, () => {});
     }
 
     function mergePatchIntoPending(sessionId, patch) {
@@ -2704,7 +2953,6 @@ service cloud.firestore {
         try {
           const payload = stripUndefined({ ...pending, lastActiveAt: Date.now() });
           await fsMod.updateDoc(fsMod.doc(db, "exam_sessions", s.id), payload);
-          // Chỉ xóa những key đã gửi nếu không có bản mới ghi chồng trong lúc await
           const latest = storage.get(`pending_patch_${s.id}`);
           if (latest && JSON.stringify(latest) === JSON.stringify(pending)) {
             storage.remove(`pending_patch_${s.id}`);
@@ -2726,7 +2974,6 @@ service cloud.firestore {
           try {
             await fsMod.setDoc(fsMod.doc(db, "exam_evidences", ev.id), stripUndefined(ev));
           } catch (err) {
-            // Tránh kẹt mãi nếu document đã tồn tại trên append-only Rules
             if (err?.code !== "permission-denied" && err?.code !== "already-exists") {
               remaining.push(ev);
               hadError = true;
@@ -2860,6 +3107,10 @@ service cloud.firestore {
           if (session.status !== "submitted") await loadRoomAssets(room.id);
         } catch (err) {
           console.warn("Offline restore fallback:", err);
+          if (err?.code === "permission-denied") {
+            clearActiveSessionPointers(pointer.roomId, pointer.roomCode || qrCode, { clearSessionData: true });
+            return false;
+          }
           if (!room || !session || session.id !== pointer.sessionId) return false;
         }
       } else {
@@ -2937,7 +3188,7 @@ service cloud.firestore {
         canvas.width = targetW; canvas.height = targetH;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(video, 0, 0, targetW, targetH);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillStyle = "rgba(12, 74, 110, 0.78)";
         ctx.fillRect(0, targetH - 22, targetW, 22);
         ctx.fillStyle = "#ffffff";
         ctx.font = "11px Inter, sans-serif";
@@ -2979,7 +3230,6 @@ service cloud.firestore {
             audio: false
           });
         } catch (_) {
-          // Fallback nhẹ hơn cho Safari trên macOS
           stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
         }
         stopScreenShare();
@@ -3098,14 +3348,12 @@ service cloud.firestore {
 
       if (countAsViolation) checkAndApplyAutoLock(s, room, patch);
 
-      // 1) Lưu NGAY LẬP TỨC đồng bộ vào localStorage trước mọi await
       persistLocalSessionSync(s, patch);
 
       const hashPayload = `${s.id}|${ts}|${type}|${detail}|${progressText}|${device.viewport}`;
       const evId = generateId("ev");
 
       if (urgent) {
-        // Trường hợp rời app / ẩn trang: xếp hàng ngay bằng hash đồng bộ & đẩy lên server lập tức
         queueEvidenceRecordLocalSync({
           id: evId,
           ownerUid: s.ownerUid || getCurrentAuthUid(),
@@ -3121,7 +3369,6 @@ service cloud.firestore {
         return;
       }
 
-      // 2) Trường hợp bình thường: đẩy session patch trước, tính SHA-256 (tối đa 80ms) rồi xếp hàng evidence 1 lần duy nhất
       if (APP_MODE === "custom_firebase" && fb && navigator.onLine) flushPendingSync();
       const hash = await computeIntegrityHashWithTimeout(hashPayload, 80);
       queueEvidenceRecordLocalSync({
@@ -3209,7 +3456,6 @@ service cloud.firestore {
         }
       });
 
-      // Chuyển tab / ẩn app / khóa màn hình
       document.addEventListener("visibilitychange", () => {
         if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
         if (Date.now() < state.suppressBlurUntil) return;
@@ -3230,7 +3476,6 @@ service cloud.firestore {
         }
       });
 
-      // Vuốt lên đa nhiệm iOS Safari (Hình 2) hoặc chuyển cửa sổ macOS/Windows
       window.addEventListener("blur", () => {
         if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
         if (Date.now() < state.suppressBlurUntil) return;
@@ -3254,7 +3499,6 @@ service cloud.firestore {
         }, 400);
       });
 
-      // Quay lại Safari từ đa nhiệm iOS (kể cả khi visibilitychange không hề bắn!)
       window.addEventListener("focus", () => {
         if (state.view === "student_exam") finalizeAwayTripOnReturn();
       });
@@ -3288,6 +3532,7 @@ service cloud.firestore {
       }, { passive: true });
 
       window.addEventListener("resize", () => {
+        syncHeaderHeightVar();
         if (state.view !== "student_exam") return;
         if (!state.baselineWidth) state.baselineWidth = window.innerWidth || 0;
         clearTimeout(state.resizeDebounceTimer);
@@ -3385,6 +3630,8 @@ service cloud.firestore {
       else if (state.view === "student_result") renderStudentResult();
       else if (state.view === "student_review") renderStudentReview();
       else if (state.view === "admin") renderAdminPanel();
+
+      syncHeaderHeightVar();
     }
 
     /* =========================================================================
@@ -3407,11 +3654,11 @@ service cloud.firestore {
           <section class="hero-mesh w-full min-h-[calc(100vh-8.5rem)] py-8 sm:py-14 px-4 flex items-center justify-center">
             <div id="qrStudentFormCard" class="n-card rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-xl animate-enter">
               <div class="space-y-2 text-center">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold" style="background: var(--accent-soft); color: var(--accent);">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold" style="background: var(--accent-soft); color: var(--accent-deep); border: 1px solid var(--accent);">
                   <span class="w-2 h-2 rounded-full" style="background: var(--accent);"></span>
                   <span>Phòng thi · Mã ${escapeHtml(qrCode)}</span>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight n-text">Vào phòng thi</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight n-text">Vào phòng thi</h1>
                 <p id="qrRoomTitleText" class="${matchedRoom ? "" : "hidden"} text-xs sm:text-sm font-medium n-text-2">${matchedRoom ? escapeHtml(matchedRoom.name) : ""}</p>
                 <p class="text-xs n-muted">Nhập mật khẩu phòng và thông tin thí sinh để bắt đầu làm bài.</p>
               </div>
@@ -3419,8 +3666,7 @@ service cloud.firestore {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold n-text-2 mb-1.5">Mã phòng thi</label>
-                    <input id="jRoomCode" type="text" value="${escapeHtml(qrCode)}" readonly
-                      class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono uppercase tracking-wider n-subtle border n-border n-text opacity-90 cursor-not-allowed" required />
+                    <input id="jRoomCode" type="text" value="${escapeHtml(qrCode)}" readonly class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono font-bold uppercase tracking-wider n-subtle n-input opacity-90 cursor-not-allowed" required />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold n-text-2 mb-1.5">Mật khẩu phòng</label>
@@ -3438,7 +3684,7 @@ service cloud.firestore {
                 <div id="joinError" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium" style="background: var(--danger-soft); color: var(--danger);"></div>
                 <button id="joinSubmitBtn" type="submit" class="w-full py-3 rounded-2xl text-sm font-semibold n-btn-primary">Bắt đầu làm bài thi</button>
               </form>
-              <div class="text-center text-[11px] n-muted pt-1">MathExam Studio · Phát triển bởi ${escapeHtml(APP_AUTHOR)}</div>
+              <div class="text-center text-xs n-muted pt-1">MathExam Studio · Phát triển bởi ${escapeHtml(APP_AUTHOR)}</div>
             </div>
           </section>
         `;
@@ -3451,7 +3697,7 @@ service cloud.firestore {
           <div class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div class="lg:col-span-6 space-y-5 animate-enter">
               <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold n-card">
-                <span class="w-2 h-2 rounded-full" style="background: var(--success);"></span>
+                <span class="w-2 h-2 rounded-full" style="background: var(--success-solid);"></span>
                 <span class="n-text-2">Phát triển bởi <strong class="n-text">${escapeHtml(APP_AUTHOR)}</strong></span>
               </div>
               <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] n-text">
@@ -3459,13 +3705,8 @@ service cloud.firestore {
                 <span style="color: var(--accent);">trực tuyến chuẩn THPT 2025</span>
               </h1>
               <p class="text-sm sm:text-base n-text-2 leading-relaxed max-w-xl">
-                Hiển thị công thức LaTeX &amp; TikZ sắc nét, khóa quyền dữ liệu bằng Anonymous Auth, lưu nháp tự động khi rớt mạng, trộn đề cố định theo thí sinh và giám sát đa nhiệm thời gian thực.
+                Hiển thị công thức Toán &amp; hình vẽ sắc nét, tự động lưu bài làm và chấm điểm nhanh chóng, chính xác.
               </p>
-              <div class="flex flex-wrap gap-2 text-xs n-text-2 pt-1">
-                <span class="px-3 py-1.5 rounded-xl n-card">Anonymous Auth + Rules chặt</span>
-                <span class="px-3 py-1.5 rounded-xl n-card">Trộn câu &amp; Đảo A/B/C/D</span>
-                <span class="px-3 py-1.5 rounded-xl n-card">Tự khóa ngưỡng vi phạm</span>
-              </div>
               <div class="pt-2">
                 <button id="goAdminBtn" type="button" class="px-5 py-3 rounded-2xl text-sm font-semibold n-btn-ghost inline-flex items-center gap-2">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3484,7 +3725,7 @@ service cloud.firestore {
                     <p class="text-xs sm:text-sm n-text-2 mt-1">Nhập mã phòng do giáo viên cung cấp để bắt đầu làm bài.</p>
                   </div>
                   ${APP_MODE === "demo" && sampleRoom ? `
-                    <button id="fillDemoStudentBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style="background: var(--accent-soft); color: var(--accent);">Điền mẫu</button>
+                    <button id="fillDemoStudentBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style="background: var(--accent-soft); color: var(--accent-deep);">Điền mẫu</button>
                   ` : ""}
                 </div>
                 <form id="joinRoomForm" class="space-y-3.5">
@@ -3566,7 +3807,9 @@ service cloud.firestore {
             try {
               const remoteSnap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, "exam_sessions", saved.id));
               if (remoteSnap.exists()) session = { ...saved, ...remoteSnap.data(), id: remoteSnap.id };
-            } catch (_) { session = saved; }
+            } catch (getErr) {
+              session = getErr?.code === "permission-denied" ? null : saved;
+            }
           } else {
             session = saved;
           }
@@ -3644,11 +3887,11 @@ service cloud.firestore {
           else if (part === "p3") done = Boolean(String(ans.p3?.[q.id] || "").trim());
           const flagged = Boolean(state.flaggedMap[q.id]);
           const style = done
-            ? "background: var(--accent); color: #fff; border-color: var(--accent);"
+            ? "background: var(--accent-solid); color: #fff; border-color: var(--accent-solid);"
             : "background: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-strong);";
           return `<button type="button" data-jump-q="${escapeHtml(q.id)}" class="relative h-9 rounded-lg border text-xs font-bold font-mono transition hover:opacity-85" style="${style}">
             ${idx + 1}
-            ${flagged ? `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900"></span>` : ""}
+            ${flagged ? `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#122030]"></span>` : ""}
           </button>`;
         }).join("");
         return `<div class="mb-4"><div class="text-[11px] font-semibold uppercase tracking-wider n-muted mb-2">${title}</div><div class="grid grid-cols-5 gap-1.5">${btns}</div></div>`;
@@ -3659,7 +3902,7 @@ service cloud.firestore {
         ${makeGrid("Phần II · Đúng / Sai", layout.p2, "p2")}
         ${makeGrid("Phần III · Trả lời ngắn", layout.p3, "p3")}
         <div class="mt-3 pt-3 border-t n-border flex flex-wrap gap-3 text-[11px] n-muted">
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: var(--accent);"></span>Đã làm</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: var(--accent-solid);"></span>Đã làm</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Đánh dấu</span>
         </div>
       `;
@@ -3780,7 +4023,7 @@ service cloud.firestore {
         return `
         <article id="qcard_${escapeHtml(q.id)}" class="n-card rounded-2xl p-4 sm:p-6 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: var(--accent-soft); color: var(--accent);">Phần I · Câu ${idx + 1}</span>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background: var(--accent-soft); color: var(--accent-deep);">Phần I · Câu ${idx + 1}</span>
             ${flagBtnHtml(q.id)}
           </div>
           <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
@@ -3840,23 +4083,22 @@ service cloud.firestore {
       `).join("");
 
       const canShareScreen = supportsDisplayMedia();
-      const sharePillLabel = state.screenStream ? "Đang chia sẻ MH" : (canShareScreen ? "Chưa chia sẻ MH" : "Di động · Bắt đa nhiệm");
+      const sharePillLabel = state.screenStream ? "Đang chia sẻ MH" : "Chưa chia sẻ MH";
       const sharePillStyle = state.screenStream
         ? "background: var(--success-soft); color: var(--success);"
-        : (canShareScreen ? "background: var(--warning-soft); color: var(--warning);" : "background: var(--bg-subtle); color: var(--text-secondary);");
+        : "background: var(--warning-soft); color: var(--warning);";
 
       const root = document.getElementById("appRoot");
       root.innerHTML = `
         <div class="exam-shield w-full pb-20">
-          <div class="sticky top-16 z-30 n-header-glass border-b n-border">
+          <div class="sticky z-30 n-header-glass border-b n-border" style="top: var(--header-h, 4.25rem);">
             <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-xs sm:text-sm font-semibold n-text truncate">${escapeHtml(room.name)}</div>
                 <div class="text-[11px] n-text-2 truncate flex flex-wrap items-center gap-1.5 mt-0.5">
                   <span class="truncate">${escapeHtml(sess.studentName)} • ${escapeHtml(sess.studentClass)} • <strong id="progressLabel">${done}/${total}</strong></span>
                   <span id="syncStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"></span>
-                  ${room.requireScreenShare ? `<span id="screenSharePill" class="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style="${sharePillStyle}">${sharePillLabel}</span>` : ""}
-                  ${room.shuffleExam ? `<span class="hidden lg:inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium n-subtle n-muted shrink-0">Đã trộn đề</span>` : ""}
+                  ${room.requireScreenShare && (canShareScreen || state.screenStream) ? `<span id="screenSharePill" class="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style="${sharePillStyle}">${sharePillLabel}</span>` : ""}
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -3866,11 +4108,10 @@ service cloud.firestore {
               </div>
             </div>
             <div class="w-full h-1 n-subtle overflow-hidden">
-              <div id="examProgressBar" class="h-full transition-all duration-300" style="width:${pct}%; background: var(--accent);"></div>
+              <div id="examProgressBar" class="h-full transition-all duration-300" style="width:${pct}%; background: var(--accent-solid);"></div>
             </div>
           </div>
 
-          <!-- Thông báo sửa đề (Broadcast) & Nhắc bật lại Toàn màn hình -->
           <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 pt-4 space-y-2.5 empty:hidden">
             <div id="examBroadcastHost"></div>
             <div id="fullscreenWarnBanner" class="${room.requireFullscreen && supportsFullscreenApi() && state.wasInFullscreen && !document.fullscreenElement ? "" : "hidden"} rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs" style="background: var(--danger-soft); border-color: var(--danger); color: var(--danger);">
@@ -3890,7 +4131,7 @@ service cloud.firestore {
             </div>
 
             <aside class="hidden lg:block lg:col-span-3 min-w-0">
-              <div class="sticky top-36 n-card rounded-2xl p-5">
+              <div class="sticky n-card rounded-2xl p-5" style="top: calc(var(--header-h, 4.25rem) + 4.75rem);">
                 <h3 class="text-sm font-bold n-text mb-3">Bản đồ câu hỏi</h3>
                 <div id="desktopQuestionMap">${buildQuestionMapHtml(room, sess)}</div>
                 <button id="sideSubmitBtn" type="button" class="w-full mt-4 py-2.5 rounded-xl text-sm font-semibold n-btn-primary">Nộp bài thi</button>
@@ -4190,7 +4431,7 @@ service cloud.firestore {
         return `<article class="n-card rounded-2xl p-4 sm:p-5 space-y-3 border-l-4 overflow-hidden" style="border-left-color: ${isRight ? "var(--success)" : "var(--warning)"};">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold n-text">Phần II · Câu ${i + 1}</span>
-            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent);">${correctCnt}/4 ý đúng</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">${correctCnt}/4 ý đúng</span>
           </div>
           <div class="exam-text-scale q-scroll-box n-text">${renderLatexHtml(q.stem)}</div>
           ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
@@ -4276,7 +4517,7 @@ service cloud.firestore {
               <form id="adminLoginForm" class="space-y-3.5">
                 <div>
                   <label class="block text-xs font-semibold n-text-2 mb-1.5">Email quản trị (Boss)</label>
-                  <input id="aEmail" type="email" required placeholder="teacher@domain.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm n-input" />
+                  <input id="aEmail" type="email" required placeholder="khoant.t1.1922@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm n-input" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold n-text-2 mb-1.5">Mật khẩu</label>
@@ -4311,11 +4552,11 @@ service cloud.firestore {
         <div class="w-full max-w-7xl mx-auto px-3 sm:px-5 py-6 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-xl sm:text-2xl font-bold n-text">Bảng Điều Khiển Giáo Viên</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent);">© ${escapeHtml(APP_AUTHOR)}</span>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight n-text">Bảng Điều Khiển Giáo Viên</h1>
+                <span class="author-pill px-3 py-1 text-xs font-extrabold">© ${escapeHtml(APP_AUTHOR)}</span>
               </div>
-              <p class="text-xs n-text-2 mt-0.5">Điều hành nóng phòng thi, trộn đề cố định, ngưỡng tự khóa &amp; kho bằng chứng SHA-256.</p>
+              <p class="text-xs sm:text-sm n-text-2 mt-1">Quản lý phòng thi, giám sát thí sinh và chấm điểm.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${[
@@ -4324,7 +4565,7 @@ service cloud.firestore {
                 ["create", "Tạo đề từ LaTeX"],
                 ["firebase", "Firebase & Rules"]
               ].map(([id, lbl]) => `
-                <button type="button" data-admin-tab="${id}" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${state.adminTab === id ? "n-btn-primary" : "n-btn-ghost"}">${lbl}</button>
+                <button type="button" data-admin-tab="${id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition ${state.adminTab === id ? "n-btn-primary" : "n-btn-ghost"}">${lbl}</button>
               `).join("")}
             </div>
           </div>
@@ -4360,12 +4601,12 @@ service cloud.firestore {
                     <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg n-subtle n-text">${escapeHtml(r.code)}</span>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold" style="background: ${ended ? "var(--bg-hover)" : "var(--success-soft)"}; color: ${ended ? "var(--text-secondary)" : "var(--success)"};">${ended ? "Đã kết thúc" : "Đang mở"}</span>
                   </div>
-                  <h3 class="font-bold text-sm n-text">${escapeHtml(r.name)}</h3>
+                  <h3 class="font-bold text-sm sm:text-[15px] n-text">${escapeHtml(r.name)}</h3>
                   <div class="text-xs n-text-2 space-y-1">
                     <div>Mật khẩu: <strong class="font-mono">${escapeHtml(r.password)}</strong> • ${totalQ} câu • ${r.durationMinutes || 90} phút</div>
                     <div>Hết giờ: <strong>${formatDateTime(r.endAt)}</strong> • HS: <strong>${sessCnt}</strong></div>
                     <div class="flex flex-wrap gap-1 pt-1">
-                      ${r.shuffleExam ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--accent-soft); color: var(--accent);">Trộn đề</span>` : ""}
+                      ${r.shuffleExam ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">Trộn đề</span>` : ""}
                       ${r.requireFullscreen ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold n-subtle n-text-2">Toàn MH</span>` : ""}
                       ${r.maxViolations > 0 ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--warning-soft); color: var(--warning);">Tự khóa ≥${r.maxViolations}</span>` : ""}
                       ${r.requireScreenShare ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--success-soft); color: var(--success);">Ảnh bằng chứng</span>` : ""}
@@ -4719,7 +4960,7 @@ service cloud.firestore {
         if (state.view === "admin" && state.adminTab === "monitor") {
           renderAdminMonitor(document.getElementById("adminTabContent"), true);
         }
-      });
+      }, () => {});
     }
 
     function exportEvidenceReportHtml(room, s, evList) {
@@ -4746,24 +4987,24 @@ service cloud.firestore {
       const htmlDoc = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Biên bản bằng chứng - ${escapeHtml(s.studentName)}</title>
 <style>
   body { font-family: Inter, -apple-system, Arial, sans-serif; color: #0f172a; margin: 28px auto; max-width: 960px; padding: 0 18px; line-height: 1.5; }
-  h1 { font-size: 20px; margin: 0 0 4px; } .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0 0 4px; color: #0c4a6e; } .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
   .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
-  .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
+  .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; background: #f8fbff; }
   .card .k { font-size: 11px; color: #64748b; } .card .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 24px; }
   th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; vertical-align: top; }
-  th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  th { background: #e0f2fe; color: #0c4a6e; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
   .grid-img { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
   .footer { font-size: 11px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
   @media print { .no-print { display: none; } body { margin: 12px; } }
 </style></head><body>
-  <div class="no-print" style="text-align:right;margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 14px;border-radius:8px;border:none;background:#2383e2;color:#fff;font-weight:600;cursor:pointer;">In / Lưu PDF</button></div>
+  <div class="no-print" style="text-align:right;margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;">In / Lưu PDF</button></div>
   <h1>BIÊN BẢN BẰNG CHỨNG GIÁM SÁT PHÒNG THI</h1>
   <div class="meta">Phòng thi: <strong>${escapeHtml(room.code)} — ${escapeHtml(room.name)}</strong> · Thí sinh: <strong>${escapeHtml(s.studentName)} (${escapeHtml(s.studentClass)})</strong> · Mã phiên: <strong>${escapeHtml(s.id)}</strong> · Xuất lúc: ${escapeHtml(formatDateTime(Date.now()))}</div>
   <div class="cards">
     <div class="card"><div class="k">Tổng cảnh báo</div><div class="v">${s.violationCount || 0}</div></div>
     <div class="card"><div class="k">Nghi vấn chụp MH</div><div class="v" style="color:#dc2626;">${s.screenshotCount || 0}</div></div>
-    <div class="card"><div class="k">Thời gian rời trang</div><div class="v">${s.awaySeconds || 0}s</div></div>
+    <div class="card"><div class="k">Thời gian rời trang</div><div class="v">${formatDurationVi(s.awaySeconds || 0)} (${s.awaySeconds || 0}s)</div></div>
     <div class="card"><div class="k">Ảnh bằng chứng lưu</div><div class="v">${snaps.length}</div></div>
   </div>
   <h2 style="font-size:15px;margin:14px 0 8px;">1. Dòng thời gian chi tiết (${evList.length} sự kiện)</h2>
@@ -4797,7 +5038,7 @@ service cloud.firestore {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Cảnh báo</div><div class="text-base font-bold font-mono n-text mt-0.5">${s.violationCount || 0}</div></div>
               <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Nghi chụp MH</div><div class="text-base font-bold font-mono mt-0.5" style="color: ${ssCount ? "var(--danger)" : "var(--text-primary)"};">${ssCount}</div></div>
-              <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Rời trang</div><div class="text-base font-bold font-mono n-text mt-0.5">${s.awaySeconds || 0}s</div></div>
+              <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Rời trang</div><div class="text-base font-bold font-mono n-text mt-0.5">${formatDurationVi(s.awaySeconds || 0)}</div></div>
               <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Ảnh lưu</div><div class="text-base font-bold font-mono n-text mt-0.5">${snaps.length}</div></div>
             </div>
             <div class="flex flex-wrap gap-2 text-[11px] n-text-2">
@@ -4833,7 +5074,7 @@ service cloud.firestore {
                   const badgeStyle = m.tone === "danger" ? "background: var(--danger-soft); color: var(--danger);"
                     : m.tone === "warn" ? "background: var(--warning-soft); color: var(--warning);"
                     : m.tone === "success" ? "background: var(--success-soft); color: var(--success);"
-                    : "background: var(--accent-soft); color: var(--accent);";
+                    : "background: var(--accent-soft); color: var(--accent-deep);";
                   return `<div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div class="min-w-0 space-y-0.5">
                       <div class="flex flex-wrap items-center gap-1.5">
@@ -4909,47 +5150,75 @@ service cloud.firestore {
         return true;
       });
 
-      if (!filtered.length) return `<tr><td colspan="6" class="py-8 text-center text-xs n-muted">Chưa có học sinh phù hợp bộ lọc.</td></tr>`;
+      if (!filtered.length) return `<tr><td colspan="6" class="py-10 text-center text-sm font-medium n-text-2">Chưa có học sinh phù hợp bộ lọc hiện tại.</td></tr>`;
+
+      const alertSvg = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
 
       return filtered.map((s) => {
         const prog = computeExamProgress(room, s.answers);
-        const hasWarn = (s.violationCount || 0) > 0;
+        const violCnt = Number(s.violationCount || 0);
+        const awaySec = Number(s.awaySeconds || 0);
+        const ssCnt = Number(s.screenshotCount || 0);
+        const hasWarn = violCnt > 0;
+        const isSevere = violCnt >= 3 || ssCnt > 0 || awaySec >= 60 || s.screenShareStatus === "stopped" || (s.lockedByAdmin && s.status !== "submitted");
+        const isWarn = !isSevere && hasWarn;
+        const rowCls = isSevere ? "mon-row-danger" : (isWarn ? "mon-row-warn" : "n-hover");
         const snapCnt = (state.evidencesMap[s.id] || []).filter((e) => Boolean(e.snapshotDataUrl)).length;
+        const progBarColor = s.status === "submitted" ? "var(--success-solid)" : (isSevere ? "var(--danger-solid)" : "var(--accent-solid)");
         const statusBadge = s.status === "submitted"
-          ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold" style="background: var(--success-soft); color: var(--success);">Đã nộp</span>`
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-[13px] font-bold" style="background: var(--success-soft); color: var(--success); border: 1px solid var(--success);">✓ Đã nộp</span>`
           : s.lockedByAdmin
-            ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold" style="background: var(--danger-soft); color: var(--danger);">${s.autoLockReason ? "Tự khóa" : "Đang khóa"}</span>`
-            : `<span class="px-2 py-0.5 rounded-md text-xs font-semibold" style="background: var(--accent-soft); color: var(--accent);">Đang làm</span>`;
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-[13px] font-bold text-white" style="background: var(--danger-solid);">🔒 ${s.autoLockReason ? "Tự khóa" : "Đang khóa"}</span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-[13px] font-bold" style="background: var(--accent-soft); color: var(--accent-deep); border: 1px solid var(--accent);"><span class="w-2 h-2 rounded-full dot-pulse" style="background: var(--accent);"></span>Đang làm</span>`;
+
+        const warnPillHtml = isSevere
+          ? `<span title="Tổng thời gian rời trang: ${awaySec} giây" class="mon-alert-pill-danger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-[13.5px] font-extrabold"><span class="w-2 h-2 rounded-full bg-white dot-pulse"></span>${alertSvg}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
+          : isWarn
+            ? `<span title="Tổng thời gian rời trang: ${awaySec} giây" class="mon-alert-pill-warn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-[13.5px] font-bold">${alertSvg}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-[13px] font-semibold" style="background: var(--success-soft); color: var(--success);">✓ Ổn định</span>`;
+
+        const evBtnStyle = isSevere
+          ? "border: 1.5px solid var(--danger); color: var(--danger); background: var(--bg-card);"
+          : isWarn
+            ? "border: 1.5px solid var(--warning); color: var(--warning); background: var(--bg-card);"
+            : "";
+        const evBtnLabel = snapCnt > 0 ? `Bằng chứng (${snapCnt} ảnh)` : (hasWarn ? `Bằng chứng (${violCnt})` : "Bằng chứng");
+
         return `
-          <tr class="n-hover transition">
-            <td class="py-3 px-4">
-              <div class="font-semibold n-text flex flex-wrap items-center gap-1.5">
+          <tr class="${rowCls} transition">
+            <td class="py-4 px-4">
+              <div class="font-bold text-sm sm:text-[15.5px] n-text flex flex-wrap items-center gap-1.5">
                 <span>${escapeHtml(s.studentName)}</span>
-                ${s.duplicateNameFlag ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="background: var(--warning-soft); color: var(--warning);">Trùng tên</span>` : ""}
-                ${s.deviceInfo?.isMobile ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium n-subtle n-text-2">Di động</span>` : ""}
-                ${(s.extraMinutes || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--accent-soft); color: var(--accent);">+${s.extraMinutes}p</span>` : ""}
+                ${s.duplicateNameFlag ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold" style="background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning);">Trùng tên</span>` : ""}
+                ${s.deviceInfo?.isMobile ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold n-subtle n-text-2 border n-border">Di động</span>` : ""}
+                ${(s.extraMinutes || 0) > 0 ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold" style="background: var(--accent-soft); color: var(--accent-deep);">+${s.extraMinutes}p</span>` : ""}
               </div>
-              <div class="text-[11px] n-muted">${escapeHtml(s.studentClass)} • ${escapeHtml(s.id.slice(-6).toUpperCase())}${s.deviceInfo?.label ? ` • ${escapeHtml(s.deviceInfo.label)}` : ""}</div>
+              <div class="text-xs sm:text-[12.5px] n-text-2 font-medium mt-1">${escapeHtml(s.studentClass)} • <span class="font-mono">${escapeHtml(s.id.slice(-6).toUpperCase())}</span>${s.deviceInfo?.label ? ` • ${escapeHtml(s.deviceInfo.label)}` : ""}</div>
             </td>
-            <td class="py-3 px-3">${statusBadge}</td>
-            <td class="py-3 px-3 font-mono text-xs">${prog.done}/${prog.total} (${prog.pct}%)</td>
-            <td class="py-3 px-3 font-mono font-bold">${s.score ? s.score.total.toFixed(2) : "—"}</td>
-            <td class="py-3 px-3">
-              <div class="flex flex-wrap items-center gap-1">
-                ${hasWarn ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold" style="background: var(--danger-soft); color: var(--danger);">${s.violationCount} lần • ${s.awaySeconds || 0}s</span>` : `<span class="text-xs n-muted">Ổn định</span>`}
-                ${(s.screenshotCount || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white">Chụp MH ×${s.screenshotCount}</span>` : ""}
-                ${s.screenShareStatus === "active" ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--success-soft); color: var(--success);">Chia sẻ MH</span>` : ""}
-                ${s.screenShareStatus === "stopped" ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: var(--danger-soft); color: var(--danger);">Đã dừng MH</span>` : ""}
-                ${s.screenShareStatus === "unsupported" ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium n-subtle n-text-2">Không hỗ trợ MH</span>` : ""}
+            <td class="py-4 px-3 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-4 px-3 min-w-[120px]">
+              <div class="font-mono font-bold text-xs sm:text-sm n-text">${prog.done}/${prog.total} <span class="n-text-2 font-semibold">(${prog.pct}%)</span></div>
+              <div class="w-full max-w-[110px] h-2 rounded-full n-subtle border n-border overflow-hidden mt-1.5">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${prog.pct}%; background:${progBarColor};"></div>
               </div>
             </td>
-            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-              <button type="button" data-sess-logs="${escapeHtml(s.id)}" class="px-2 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">Bằng chứng${snapCnt ? ` (${snapCnt})` : ""}</button>
+            <td class="py-4 px-3 font-mono font-extrabold text-sm sm:text-base n-text whitespace-nowrap">${s.score ? s.score.total.toFixed(2) : "—"}</td>
+            <td class="py-4 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${warnPillHtml}
+                ${ssCnt > 0 ? `<span class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-red-700 text-white shadow-sm">Chụp MH ×${ssCnt}</span>` : ""}
+                ${s.screenShareStatus === "active" ? `<span class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold" style="background: var(--success-soft); color: var(--success); border: 1px solid var(--success);">Chia sẻ MH</span>` : ""}
+                ${s.screenShareStatus === "stopped" ? `<span class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-red-600 text-white">Đã dừng MH</span>` : ""}
+                ${s.screenShareStatus === "unsupported" ? `<span class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold n-subtle n-text-2 border n-border">Không hỗ trợ MH</span>` : ""}
+              </div>
+            </td>
+            <td class="py-4 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-sess-logs="${escapeHtml(s.id)}" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost" style="${evBtnStyle}">${evBtnLabel}</button>
               ${s.status !== "submitted" ? `
-                <button type="button" data-sess-msg="${escapeHtml(s.id)}" title="Gửi nhắc nhở riêng" class="px-2 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">Nhắc</button>
-                <button type="button" data-sess-addtime="${escapeHtml(s.id)}" title="Cộng +5 phút riêng" class="px-2 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">+5p</button>
-                <button type="button" data-sess-lock="${escapeHtml(s.id)}" class="px-2 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">${s.lockedByAdmin ? "Mở khóa" : "Khóa"}</button>
-                <button type="button" data-sess-collect="${escapeHtml(s.id)}" class="px-2 py-1.5 rounded-lg text-xs font-semibold" style="background: var(--danger-soft); color: var(--danger);">Thu bài</button>
+                <button type="button" data-sess-msg="${escapeHtml(s.id)}" title="Gửi nhắc nhở riêng" class="px-2.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">Nhắc</button>
+                <button type="button" data-sess-addtime="${escapeHtml(s.id)}" title="Cộng +5 phút riêng" class="px-2.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">+5p</button>
+                <button type="button" data-sess-lock="${escapeHtml(s.id)}" class="px-2.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">${s.lockedByAdmin ? "Mở khóa" : "Khóa"}</button>
+                <button type="button" data-sess-collect="${escapeHtml(s.id)}" class="px-3 py-2 rounded-xl text-xs sm:text-[13px] font-bold" style="background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger);">Thu bài</button>
               ` : ""}
             </td>
           </tr>
@@ -5073,6 +5342,12 @@ service cloud.firestore {
         if (sWarn) sWarn.textContent = warnCount;
         if (sLock) sLock.textContent = lockedCount;
         if (sSub) sSub.textContent = submittedCount;
+        document.getElementById("monCardWarn")?.classList.toggle("mon-stat-warn-active", warnCount > 0);
+        document.getElementById("monCardLock")?.classList.toggle("mon-stat-danger-active", lockedCount > 0);
+        const fWarn = host.querySelector('[data-mon-filter="warn"]');
+        const fLock = host.querySelector('[data-mon-filter="locked"]');
+        if (fWarn) fWarn.textContent = warnCount > 0 ? `Chỉ cảnh báo (${warnCount})` : "Chỉ cảnh báo";
+        if (fLock) fLock.textContent = lockedCount > 0 ? `Đang khóa (${lockedCount})` : "Đang khóa";
         bindMonitorTableRowEvents(host, room, allRoomSess);
         return;
       }
@@ -5080,69 +5355,90 @@ service cloud.firestore {
       const ended = room.status === "ended" || Date.now() >= (room.endAt || 0);
       host.innerHTML = `
         <div class="space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Tổng thí sinh</div><div id="monStatAll" class="text-xl font-bold font-mono n-text mt-0.5">${allRoomSess.length}</div></div>
-            <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Đã nộp bài</div><div id="monStatSub" class="text-xl font-bold font-mono mt-0.5" style="color: var(--success);">${submittedCount}</div></div>
-            <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Có cảnh báo</div><div id="monStatWarn" class="text-xl font-bold font-mono mt-0.5" style="color: var(--warning);">${warnCount}</div></div>
-            <div class="n-card rounded-2xl p-3.5"><div class="n-muted">Đang bị khóa</div><div id="monStatLock" class="text-xl font-bold font-mono mt-0.5" style="color: var(--danger);">${lockedCount}</div></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
+            <div class="n-card rounded-2xl p-4 sm:p-5">
+              <div class="n-text-2 font-semibold">Tổng thí sinh</div>
+              <div id="monStatAll" class="text-2xl sm:text-3xl font-extrabold font-mono n-text mt-1">${allRoomSess.length}</div>
+            </div>
+            <div class="n-card rounded-2xl p-4 sm:p-5">
+              <div class="n-text-2 font-semibold">Đã nộp bài</div>
+              <div id="monStatSub" class="text-2xl sm:text-3xl font-extrabold font-mono mt-1" style="color: var(--success);">${submittedCount}</div>
+            </div>
+            <div id="monCardWarn" class="n-card rounded-2xl p-4 sm:p-5 transition ${warnCount > 0 ? "mon-stat-warn-active" : ""}">
+              <div class="font-bold flex items-center gap-1.5" style="color: ${warnCount > 0 ? "var(--warning)" : "var(--text-secondary)"};">
+                <span>${warnCount > 0 ? "⚠" : ""} Có cảnh báo</span>
+              </div>
+              <div id="monStatWarn" class="text-2xl sm:text-3xl font-extrabold font-mono mt-1" style="color: var(--warning);">${warnCount}</div>
+            </div>
+            <div id="monCardLock" class="n-card rounded-2xl p-4 sm:p-5 transition ${lockedCount > 0 ? "mon-stat-danger-active" : ""}">
+              <div class="font-bold flex items-center gap-1.5" style="color: ${lockedCount > 0 ? "var(--danger)" : "var(--text-secondary)"};">
+                <span>${lockedCount > 0 ? "🔒" : ""} Đang bị khóa</span>
+              </div>
+              <div id="monStatLock" class="text-2xl sm:text-3xl font-extrabold font-mono mt-1" style="color: var(--danger);">${lockedCount}</div>
+            </div>
           </div>
 
-          <div class="n-card rounded-2xl p-4 space-y-3">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="n-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
-                <select id="monitorRoomSelect" class="px-3 py-2 rounded-xl text-xs font-semibold n-input">
+                <select id="monitorRoomSelect" class="px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-input">
                   ${state.rooms.map((r) => `<option value="${escapeHtml(r.id)}" ${r.id === room.id ? "selected" : ""}>${escapeHtml(r.code)} — ${escapeHtml(r.name)}</option>`).join("")}
                 </select>
-                <input id="monitorSearchInput" type="text" value="${escapeHtml(state.monitorSearch)}" placeholder="Tìm tên / lớp..." class="px-3 py-2 rounded-xl text-xs n-input w-40" />
-                <button id="monitorSoundToggleBtn" type="button" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost">
+                <input id="monitorSearchInput" type="text" value="${escapeHtml(state.monitorSearch)}" placeholder="Tìm tên / lớp..." class="px-3.5 py-2 rounded-xl text-xs sm:text-[13px] n-input w-44" />
+                <button id="monitorSoundToggleBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">
                   Chuông cảnh báo: <strong style="color:${state.monitorAlertSound ? "var(--success)" : "var(--text-muted)"};">${state.monitorAlertSound ? "Bật" : "Tắt"}</strong>
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-semibold n-muted mr-0.5">Cộng giờ phòng:</span>
-                ${[5, 10, 15].map((m) => `<button type="button" data-add-room-time="${m}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold n-btn-ghost">+${m}p</button>`).join("")}
-                <button id="monitorBroadcastBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold" style="background: var(--warning-soft); color: var(--warning);">Thông báo sửa đề</button>
-                <button id="monitorEditKeyBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold" style="background: var(--accent-soft); color: var(--accent);">Sửa ĐA &amp; Chấm lại</button>
+                <span class="text-xs font-semibold n-text-2 mr-0.5">Cộng giờ phòng:</span>
+                ${[5, 10, 15].map((m) => `<button type="button" data-add-room-time="${m}" class="px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">+${m}p</button>`).join("")}
+                <button id="monitorBroadcastBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-bold" style="background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning);">Thông báo sửa đề</button>
+                <button id="monitorEditKeyBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-bold" style="background: var(--accent-soft); color: var(--accent-deep); border: 1px solid var(--accent);">Sửa ĐA &amp; Chấm lại</button>
               </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t n-border">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t n-border">
               <div class="flex flex-wrap gap-1.5">
                 ${[
                   ["all", "Tất cả"],
-                  ["warn", "Chỉ cảnh báo"],
-                  ["locked", "Đang khóa"],
+                  ["warn", warnCount > 0 ? `Chỉ cảnh báo (${warnCount})` : "Chỉ cảnh báo"],
+                  ["locked", lockedCount > 0 ? `Đang khóa (${lockedCount})` : "Đang khóa"],
                   ["in_progress", "Đang làm"],
                   ["submitted", "Đã nộp"]
                 ].map(([k, lbl]) => `
-                  <button type="button" data-mon-filter="${k}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${state.monitorFilter === k ? "n-btn-primary" : "n-btn-ghost"}">${lbl}</button>
+                  <button type="button" data-mon-filter="${k}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${state.monitorFilter === k ? "n-btn-primary" : "n-btn-ghost"}">${lbl}</button>
                 `).join("")}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button id="monitorQrBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">Mã QR</button>
-                <button id="monitorExportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">Xuất CSV</button>
-                <button id="monitorExportEvidenceAllBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium n-btn-ghost">Bằng chứng JSON</button>
-                ${!ended ? `<button id="monitorEndRoomBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold n-btn-primary">Kết thúc &amp; Công bố ĐA</button>` : `<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-subtle n-text-2">Đã mở đáp án</span>`}
+                <button id="monitorQrBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">Mã QR</button>
+                <button id="monitorExportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">Xuất CSV</button>
+                <button id="monitorExportEvidenceAllBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold n-btn-ghost">Bằng chứng JSON</button>
+                ${!ended ? `<button id="monitorEndRoomBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-bold n-btn-primary">Kết thúc &amp; Công bố ĐA</button>` : `<span class="px-3 py-1.5 rounded-xl text-xs font-semibold n-subtle n-text-2">Đã mở đáp án</span>`}
               </div>
             </div>
-            ${room.broadcastMessage?.text ? `<div class="rounded-xl px-3 py-2 text-xs q-scroll-box" style="background: var(--warning-soft); color: var(--text-primary);"><strong>Đang phát thông báo:</strong> ${renderLatexHtml(room.broadcastMessage.text)}</div>` : ""}
+            ${room.broadcastMessage?.text ? `<div class="rounded-xl px-3.5 py-2.5 text-xs sm:text-sm q-scroll-box border" style="background: var(--warning-soft); border-color: var(--warning); color: var(--text-primary);"><strong>Đang phát thông báo:</strong> ${renderLatexHtml(room.broadcastMessage.text)}</div>` : ""}
           </div>
 
           <div class="n-card rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr class="border-b n-border n-subtle text-[11px] uppercase tracking-wider n-muted">
-                    <th class="py-3 px-4">Học sinh</th>
-                    <th class="py-3 px-3">Trạng thái</th>
-                    <th class="py-3 px-3">Tiến độ</th>
-                    <th class="py-3 px-3">Điểm</th>
-                    <th class="py-3 px-3">Giám sát &amp; Bằng chứng</th>
-                    <th class="py-3 px-4 text-right">Can thiệp</th>
+                  <tr class="border-b-2 n-border n-subtle text-xs font-bold uppercase tracking-wider n-text-2">
+                    <th class="py-3.5 px-4">Học sinh</th>
+                    <th class="py-3.5 px-3">Trạng thái</th>
+                    <th class="py-3.5 px-3">Tiến độ</th>
+                    <th class="py-3.5 px-3">Điểm</th>
+                    <th class="py-3.5 px-3">Giám sát &amp; Bằng chứng</th>
+                    <th class="py-3.5 px-4 text-right">Can thiệp</th>
                   </tr>
                 </thead>
                 <tbody id="monitorTableBody" class="divide-y n-border">${buildMonitorRowsHtml(room, allRoomSess)}</tbody>
               </table>
+            </div>
+            <div class="px-4 py-3 border-t n-border n-subtle flex flex-wrap items-center gap-3 text-xs n-text-2 font-medium">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background: var(--success-solid);"></span>Ổn định</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>Cảnh báo nhẹ (1–2 lần)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-600"></span>Cảnh báo cao (≥3 lần / ≥60s / nghi chụp MH / đang khóa)</span>
             </div>
           </div>
         </div>
@@ -5271,7 +5567,7 @@ service cloud.firestore {
               <div class="flex flex-wrap gap-2">
                 <button id="parseLatexBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold n-btn-primary">Phân tích &amp; Kiểm tra lỗi</button>
                 <button id="compileTikzBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium n-btn-ghost">Biên dịch TikZJax</button>
-                <button id="publishRoomBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold" style="background: var(--success); color: #fff;">Tạo &amp; Mở phòng thi</button>
+                <button id="publishRoomBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold" style="background: var(--success-solid); color: #fff;">Tạo &amp; Mở phòng thi</button>
               </div>
               <div class="text-[11px] n-muted">Đã đính kèm: <strong>${Object.keys(state.draftUploadedAssets).length}</strong> tệp ảnh/SVG (lưu tách từng file con — không lo giới hạn 1 MB).</div>
             </div>
@@ -5307,7 +5603,7 @@ service cloud.firestore {
                     <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
                       <div class="flex items-center justify-between gap-2">
                         <strong class="n-text">P2 · Câu ${i + 1}</strong>
-                        <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft); color: var(--accent);">ĐA: ${(parsed.keyData.p2[q.id] || []).map((v) => v ? "Đ" : "S").join("-")}</span>
+                        <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft); color: var(--accent-deep);">ĐA: ${(parsed.keyData.p2[q.id] || []).map((v) => v ? "Đ" : "S").join("-")}</span>
                       </div>
                       <div class="n-text">${renderLatexHtml(q.stem)}</div>
                     </div>
@@ -5531,6 +5827,7 @@ service cloud.firestore {
 
       bindGlobalUiEvents();
       bindAntiCheatListeners();
+      syncHeaderHeightVar();
 
       clearInterval(syncRetryInterval);
       syncRetryInterval = setInterval(() => {
