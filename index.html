@@ -142,7 +142,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Kiểu chữ (3 font Notion hỗ trợ đầy đủ tiếng Việt) & cỡ chữ đề thi
+    /* Kiểu chữ (3 font Notion hỗ trợ đầy đủ tiếng Việt + MacBook) & cỡ chữ đề thi
        Dùng tiền tố app-font-* để tránh xung đột với class font-serif / font-mono của Tailwind */
     .app-font-default {
       --app-font: 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -189,7 +189,7 @@
       letter-spacing: var(--exam-ls, normal);
     }
 
-    /* Bộ nút chọn 3 font Ag kiểu Notion trong menu Hiển thị */
+    /* Bộ nút chọn font Ag kiểu Notion trong menu Hiển thị */
     .notion-font-btn {
       display: flex;
       flex-direction: column;
@@ -351,7 +351,7 @@
       border-color: #f59e0b;
     }
 
-    /* Chống tràn công thức MathJax & giữ chuẩn hiển thị khi đổi 3 font Notion */
+    /* Chống tràn công thức MathJax & giữ chuẩn hiển thị khi đổi font */
     mjx-container {
       max-width: 100%;
       overflow-x: auto;
@@ -368,7 +368,6 @@
       margin: 0.65em 0 !important;
       padding: 0.18em 0;
     }
-    /* Chữ tiếng Việt trong \text{...} kế thừa font Notion đang chọn kèm fallback an toàn */
     mjx-container mjx-mtext {
       font-family: var(--app-font), 'Inter', system-ui, sans-serif !important;
     }
@@ -732,15 +731,6 @@
     }
     html.dark .mon-avatar-alert {
       box-shadow: 0 3px 12px rgba(239, 68, 68, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.28);
-    }
-    .mon-avatar-dot {
-      position: absolute;
-      right: -1px;
-      bottom: -1px;
-      width: 0.72rem;
-      height: 0.72rem;
-      border-radius: 9999px;
-      border: 2px solid var(--bg-card);
     }
     .mon-code-chip {
       display: inline-flex;
@@ -1628,7 +1618,7 @@
       fullscreenPromptedFor: null,
       wasInFullscreen: false,
 
-      // Bản nháp tạo đề từ LaTeX của Giáo viên
+      // Bản nháp tạo đề từ LaTeX / chỉnh sửa phòng thi của Giáo viên
       draftRoomName: "Đề Kiểm Tra Toán 12 — THPT 2025",
       draftRoomCode: "",
       draftRoomPass: "2026",
@@ -1647,6 +1637,11 @@
       draftLatex: "",
       draftParsed: null,
       draftUploadedAssets: {},
+      editingRoomId: null,
+      createDraftBackup: null,
+      draftLatexDirty: false,
+      draftEditRegrade: true,
+      sourceLatexMap: {},
       rulesBossEmail: "khoant.t1.1922@gmail.com",
 
       // Bộ đếm thời gian & giám sát đa nhiệm iOS/PC
@@ -1762,17 +1757,20 @@
       return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${paths[name] || paths.book}</svg>`;
     }
 
+    // 6 dãy gradient xám/slate dịu mắt cho học sinh ổn định; đỏ chuyển sắc cho học sinh có dấu hiệu gian lận
     function getStudentAvatarColor(name) {
-      const palette = [
-        "linear-gradient(135deg, #94a3b8 0%, #64748b 38%, #334155 76%, #1e293b 100%)",
-        "linear-gradient(135deg, #a1a1aa 0%, #71717a 40%, #3f3f46 78%, #18181b 100%)",
-        "linear-gradient(135deg, #9ca3af 0%, #6b7280 38%, #374151 76%, #111827 100%)",
-        "linear-gradient(135deg, #9aa5b4 0%, #526071 42%, #2f3b4a 78%, #1a2330 100%)",
-        "linear-gradient(135deg, #8e9aaf 0%, #5c677d 40%, #33415c 78%, #1b263b 100%)",
-        "linear-gradient(135deg, #a3a8b2 0%, #646b78 40%, #3b4252 78%, #1f242e 100%)"
+      const gradients = [
+        "linear-gradient(135deg, #94a3b8 0%, #64748b 52%, #475569 100%)",
+        "linear-gradient(135deg, #a1a1aa 0%, #71717a 52%, #52525b 100%)",
+        "linear-gradient(135deg, #9ca3af 0%, #6b7280 52%, #4b5563 100%)",
+        "linear-gradient(135deg, #a8a29e 0%, #78716c 52%, #57534e 100%)",
+        "linear-gradient(135deg, #8b9bb4 0%, #5c6f89 52%, #3e4e65 100%)",
+        "linear-gradient(135deg, #9aa5b1 0%, #616e7c 52%, #3e4c59 100%)"
       ];
-      return palette[hashStringSeed(String(name || "HS").toLowerCase()) % palette.length];
+      return gradients[hashStringSeed(String(name || "HS").toLowerCase()) % gradients.length];
     }
+
+    const ALERT_AVATAR_GRADIENT = "linear-gradient(135deg, #fb7185 0%, #ef4444 45%, #dc2626 78%, #991b1b 100%)";
 
     function getStudentInitial(name) {
       const parts = String(name || "H").trim().split(/\s+/).filter(Boolean);
@@ -2400,13 +2398,13 @@
       document.getElementById("sunIcon")?.classList.toggle("hidden", state.theme !== "dark");
       document.getElementById("moonIcon")?.classList.toggle("hidden", state.theme === "dark");
 
-      // Hỗ trợ 3 font Notion (Default / Serif / Mono) + font MacBook (SF Pro / -apple-system)
       const validFonts = ["font-default", "font-serif", "font-mono", "font-apple"];
       if (!validFonts.includes(state.font)) state.font = "font-default";
-      const bodyFontClass = `app-${state.font}`;
-
-      document.body.classList.remove("app-font-default", "app-font-serif", "app-font-mono", "app-font-apple", "font-default", "font-apple", "font-serif", "font-mono");
-      document.body.classList.add(bodyFontClass);
+      document.body.classList.remove(
+        "font-default", "font-apple", "font-serif", "font-mono",
+        "app-font-default", "app-font-serif", "app-font-mono", "app-font-apple"
+      );
+      document.body.classList.add(`app-${state.font}`);
       document.querySelectorAll(".font-choice").forEach((el) => {
         el.classList.toggle("active", el.dataset.font === state.font);
       });
@@ -2906,6 +2904,190 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           });
         }));
       }
+      // Dọn các item con dư thừa nếu giáo viên đã xóa bớt ảnh khi chỉnh sửa phòng
+      try {
+        const itemsSnap = await fsMod.getDocs(fsMod.collection(db, "exam_assets", roomId, "items"));
+        const keepIds = new Set(entries.map((_, i) => `item_${i}`));
+        const staleDocs = itemsSnap.docs.filter((d) => !keepIds.has(d.id));
+        if (staleDocs.length) await Promise.all(staleDocs.map((d) => fsMod.deleteDoc(d.ref)));
+      } catch (_) {}
+    }
+
+    // Thêm mới hoặc cập nhật phòng thi theo ID để tránh nhân đôi khi onSnapshot của Firebase bắn về cùng lúc
+    function upsertRoomInState(roomDoc) {
+      if (!roomDoc || !roomDoc.id) return;
+      const idx = state.rooms.findIndex((r) => r.id === roomDoc.id);
+      if (idx >= 0) state.rooms[idx] = roomDoc;
+      else state.rooms.unshift(roomDoc);
+      state.rooms.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    async function loadRoomKeyAndSource(roomId) {
+      let keyData = state.keysMap[roomId] || null;
+      let sourceLatex = state.sourceLatexMap?.[roomId] || "";
+      if (APP_MODE === "custom_firebase" && fb) {
+        try {
+          const ks = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, "exam_keys", roomId));
+          if (ks.exists()) {
+            const kd = ks.data() || {};
+            if (kd.keyData) {
+              keyData = kd.keyData;
+              state.keysMap[roomId] = kd.keyData;
+            }
+            if (typeof kd.sourceLatex === "string") sourceLatex = kd.sourceLatex;
+          }
+        } catch (_) {}
+      }
+      return { keyData, sourceLatex };
+    }
+
+    // Dựng lại mã LaTeX hợp lệ cho các phòng cũ chưa lưu sẵn sourceLatex
+    function reconstructLatexFromRoom(room, keyData = {}) {
+      const ed = room?.examData || { p1: [], p2: [], p3: [] };
+      const k = keyData || { p1: {}, p2: {}, p3: {}, solutions: {} };
+      const sols = k.solutions || {};
+      const lines = [];
+
+      const pushFigures = (figs) => {
+        (figs || []).forEach((f) => {
+          if (f.pendingTikz && f.tikzCode) {
+            lines.push(`\\begin{center}\n${f.tikzCode}\n\\end{center}`);
+          } else if (f.key && state.draftUploadedAssets?.[f.key]) {
+            lines.push(`\\begin{center}\n\\includegraphics{${f.key}}\n\\end{center}`);
+          } else if (f.missingPath) {
+            lines.push(`\\begin{center}\n\\includegraphics{${f.missingPath}}\n\\end{center}`);
+          }
+        });
+      };
+
+      if (ed.p1?.length) {
+        lines.push("\\phanI");
+        ed.p1.forEach((q) => {
+          lines.push("\\begin{ex}");
+          if (q.stem) lines.push(q.stem);
+          pushFigures(q.figures);
+          lines.push("\\boncot");
+          const trueIdx = k.p1?.[q.id];
+          (q.options || []).forEach((opt, oi) => {
+            lines.push(`{${oi === trueIdx ? "\\True " : ""}${opt}}`);
+          });
+          if (sols[q.id]) lines.push(`\\loigiai{${sols[q.id]}}`);
+          lines.push("\\end{ex}\n");
+        });
+      }
+
+      if (ed.p2?.length) {
+        lines.push("\\phanII");
+        ed.p2.forEach((q) => {
+          lines.push("\\begin{ex}");
+          if (q.stem) lines.push(q.stem);
+          pushFigures(q.figures);
+          lines.push("\\choicedstable");
+          const arr = Array.isArray(k.p2?.[q.id]) ? k.p2[q.id] : [];
+          (q.statements || []).forEach((st, si) => {
+            lines.push(`{${arr[si] === true ? "\\True " : ""}${st}}`);
+          });
+          if (sols[q.id]) lines.push(`\\loigiai{${sols[q.id]}}`);
+          lines.push("\\end{ex}\n");
+        });
+      }
+
+      if (ed.p3?.length) {
+        lines.push("\\phanIII");
+        ed.p3.forEach((q) => {
+          lines.push("\\begin{ex}");
+          if (q.stem) lines.push(q.stem);
+          pushFigures(q.figures);
+          const ans = k.p3?.[q.id] ?? "";
+          lines.push(`\\dapanTL{${ans}}{}{}{}{}`);
+          if (sols[q.id]) lines.push(`\\loigiai{${sols[q.id]}}`);
+          lines.push("\\end{ex}\n");
+        });
+      }
+
+      return lines.join("\n").trim();
+    }
+
+    function cancelEditRoom(goToRooms = true) {
+      state.editingRoomId = null;
+      state.draftLatexDirty = false;
+      if (state.createDraftBackup) {
+        const bak = state.createDraftBackup;
+        Object.assign(state, bak);
+        state.draftUploadedAssets = { ...(bak.draftUploadedAssets || {}) };
+        state.createDraftBackup = null;
+      }
+      if (goToRooms) {
+        state.adminTab = "rooms";
+        renderAdminPanel();
+      }
+    }
+
+    async function startEditRoom(roomId) {
+      const room = state.rooms.find((r) => r.id === roomId);
+      if (!room) return showToast("Không tìm thấy phòng thi cần chỉnh sửa.", "error");
+
+      showToast("Đang nạp dữ liệu phòng thi để chỉnh sửa...", "info", 1800);
+      const [{ keyData, sourceLatex }, assets] = await Promise.all([
+        loadRoomKeyAndSource(room.id),
+        loadRoomAssets(room.id)
+      ]);
+
+      if (!state.editingRoomId) {
+        state.createDraftBackup = {
+          draftRoomName: state.draftRoomName,
+          draftRoomCode: state.draftRoomCode,
+          draftRoomPass: state.draftRoomPass,
+          draftDuration: state.draftDuration,
+          draftScheduleMode: state.draftScheduleMode,
+          draftStartAt: state.draftStartAt,
+          draftEndAt: state.draftEndAt,
+          draftGradingMode: state.draftGradingMode,
+          draftP1Point: state.draftP1Point,
+          draftP3Point: state.draftP3Point,
+          draftRequireScreenShare: state.draftRequireScreenShare,
+          draftShuffleExam: state.draftShuffleExam,
+          draftRequireFullscreen: state.draftRequireFullscreen,
+          draftMaxViolations: state.draftMaxViolations,
+          draftMaxAwaySeconds: state.draftMaxAwaySeconds,
+          draftLatex: state.draftLatex,
+          draftParsed: state.draftParsed,
+          draftUploadedAssets: { ...state.draftUploadedAssets }
+        };
+      }
+
+      const resolvedKey = keyData || { p1: {}, p2: {}, p3: {}, solutions: {} };
+      const resolvedAssets = { ...(assets || {}) };
+
+      state.editingRoomId = room.id;
+      state.draftRoomName = room.name || "";
+      state.draftRoomCode = room.code || "";
+      state.draftRoomPass = room.password || "";
+      state.draftDuration = Math.max(5, Number(room.durationMinutes) || 90);
+      state.draftScheduleMode = "scheduled";
+      state.draftStartAt = toDateTimeLocalValue(room.startAt || room.createdAt || Date.now());
+      state.draftEndAt = toDateTimeLocalValue(room.endAt || (Date.now() + state.draftDuration * 60000));
+      state.draftGradingMode = room.gradingMode || "thpt2025";
+      state.draftP1Point = Number(room.p1Point) > 0 ? Number(room.p1Point) : 0.25;
+      state.draftP3Point = Number(room.p3Point) > 0 ? Number(room.p3Point) : 0.5;
+      state.draftRequireScreenShare = Boolean(room.requireScreenShare);
+      state.draftShuffleExam = Boolean(room.shuffleExam);
+      state.draftRequireFullscreen = Boolean(room.requireFullscreen);
+      state.draftMaxViolations = Math.max(0, Number(room.maxViolations) || 0);
+      state.draftMaxAwaySeconds = Math.max(0, Number(room.maxAwaySeconds) || 0);
+      state.draftUploadedAssets = resolvedAssets;
+      state.draftLatex = sourceLatex || reconstructLatexFromRoom(room, resolvedKey);
+      state.draftLatexDirty = false;
+      state.draftEditRegrade = true;
+      state.draftParsed = {
+        examData: JSON.parse(JSON.stringify(room.examData || { p1: [], p2: [], p3: [] })),
+        keyData: JSON.parse(JSON.stringify(resolvedKey)),
+        assets: { ...resolvedAssets },
+        warnings: []
+      };
+
+      state.adminTab = "create";
+      renderAdminPanel();
     }
 
     function generateFirestoreRules(bossEmail) {
@@ -4878,7 +5060,6 @@ service cloud.firestore {
             return showErr(`Phòng thi đã đóng lúc ${formatDateTimeShort(room.endAt)} (hết khung giờ nhận bài). Vui lòng liên hệ giáo viên nếu cần mở lại.`);
           }
         } else if (session.status !== "submitted" && (schedState === "closed" || schedState === "ended")) {
-          // Vẫn cho mở phiên cũ nếu chưa kịp nộp để học sinh xem trạng thái / tự kết thúc
           session.status = "in_progress";
         }
 
@@ -5575,7 +5756,7 @@ service cloud.firestore {
     }
 
     /* =========================================================================
-       12. BẢNG ĐIỀU KHIỂN GIÁO VIÊN (ADMIN) + CHỈNH SỬA NGÀY & KHUNG GIỜ MỞ
+       12. BẢNG ĐIỀU KHIỂN GIÁO VIÊN (ADMIN) + CHỈNH SỬA PHÒNG & LỊCH MỞ
     ========================================================================= */
     function renderAdminPanel() {
       if (isStudentQrMode()) { state.view = "landing"; return renderLanding(); }
@@ -5637,7 +5818,7 @@ service cloud.firestore {
               ${[
                 ["rooms", "Phòng thi"],
                 ["monitor", "Giám sát trực tiếp"],
-                ["create", "Tạo đề từ LaTeX"],
+                ["create", state.editingRoomId ? "Chỉnh sửa phòng" : "Tạo đề từ LaTeX"],
                 ["firebase", "Firebase & Rules"]
               ].map(([id, lbl]) => `
                 <button type="button" data-admin-tab="${id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition ${state.adminTab === id ? "n-btn-primary" : "n-btn-ghost"}">${lbl}</button>
@@ -5840,7 +6021,8 @@ service cloud.firestore {
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-1.5 pt-2 border-t n-border">
-                  <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="flex-1 py-2 rounded-xl text-xs font-semibold n-btn-primary">Giám sát</button>
+                  <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="flex-1 min-w-[88px] py-2 rounded-xl text-xs font-semibold n-btn-primary">Giám sát</button>
+                  <button type="button" data-edit-room="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-semibold n-btn-ghost">Chỉnh sửa</button>
                   <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-semibold n-btn-ghost">Lịch mở</button>
                   <button type="button" data-open-qr="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost">QR</button>
                   ${showEndBtn ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost">Công bố ĐA</button>` : ""}
@@ -5855,6 +6037,9 @@ service cloud.firestore {
 
       host.querySelectorAll("[data-open-monitor]").forEach((b) => b.addEventListener("click", () => {
         state.monitorRoomId = b.dataset.openMonitor; state.adminTab = "monitor"; renderAdminPanel();
+      }));
+      host.querySelectorAll("[data-edit-room]").forEach((b) => b.addEventListener("click", () => {
+        startEditRoom(b.dataset.editRoom);
       }));
       host.querySelectorAll("[data-edit-schedule]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.editSchedule); if (r) openEditScheduleModal(r);
@@ -5886,6 +6071,7 @@ service cloud.firestore {
                   } catch (_) {}
                 }
                 state.rooms = state.rooms.filter((x) => x.id !== r.id);
+                if (state.editingRoomId === r.id) cancelEditRoom(false);
                 if (state.monitorRoomId === r.id) state.monitorRoomId = state.rooms[0]?.id || null;
                 showToast("Đã xóa phòng thi.", "success");
                 renderAdminPanel();
@@ -6064,10 +6250,12 @@ service cloud.firestore {
               document.querySelectorAll("[data-ek-p3]").forEach((el) => { newKey.p3[el.dataset.ekP3] = el.value.trim(); });
 
               state.keysMap[room.id] = newKey;
+              if (state.sourceLatexMap?.[room.id]) delete state.sourceLatexMap[room.id];
               if (APP_MODE === "custom_firebase" && fb) {
                 try {
                   const { fsMod, db } = fb;
-                  await fsMod.setDoc(fsMod.doc(db, "exam_keys", room.id), { keyData: newKey, updatedAt: Date.now() });
+                  // Xóa sourceLatex cũ để lần sau bấm Chỉnh sửa sẽ dựng lại đúng theo đáp án vừa sửa nhanh
+                  await fsMod.setDoc(fsMod.doc(db, "exam_keys", room.id), { keyData: newKey, sourceLatex: null, updatedAt: Date.now() }, { merge: true });
                   if (room.status === "ended") {
                     await fsMod.setDoc(fsMod.doc(db, "exam_reviews", room.id), { keyData: newKey, publishedAt: Date.now() });
                   }
@@ -6443,7 +6631,7 @@ service cloud.firestore {
         ? `<span class="mon-badge mon-badge-submitted">${bxIcon("check-circle-solid", "w-3.5 h-3.5")}<span>Đã nộp · ${formatDateTimeShort(s.submittedAt)}</span></span>`
         : s.lockedByAdmin
           ? `<span class="mon-badge mon-badge-danger">${bxIcon("lock", "w-3.5 h-3.5")}<span>Đang khóa</span></span>`
-          : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 dot-pulse"></span><span>Đang làm · Cập nhật trực tiếp</span></span>`;
+          : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500 dot-pulse"></span><span>Đang làm · Cập nhật trực tiếp</span></span>`;
 
       const p1Html = (ed.p1 || []).map((q, i) => {
         const stOpt = ans.p1?.[q.id];
@@ -6791,7 +6979,7 @@ service cloud.firestore {
           <tr>
             <td colspan="6" class="py-14 px-4 text-center">
               <div class="max-w-xs mx-auto flex flex-col items-center gap-2.5">
-                <div class="w-11 h-11 rounded-2xl n-subtle border n-border flex items-center justify-center n-muted">
+                <div class="w-11 h-11 rounded-2xl n-subtle border n-border flex items-center justify-center text-zinc-400">
                   ${bxIcon("group", "w-5 h-5")}
                 </div>
                 <div class="text-sm font-semibold n-text">Không có thí sinh phù hợp</div>
@@ -6810,13 +6998,9 @@ service cloud.firestore {
         const hasWarn = violCnt > 0;
         const isSevere = violCnt >= 3 || ssCnt > 0 || awaySec >= 60 || s.screenShareStatus === "stopped" || (s.lockedByAdmin && s.status !== "submitted");
         const isWarn = !isSevere && hasWarn;
-        const hasCheatingSign = hasWarn || isSevere;
+        const hasAlertAvatar = hasWarn || isSevere;
         const snapCnt = (state.evidencesMap[s.id] || []).filter((e) => Boolean(e.snapshotDataUrl)).length;
-        // Nền avatar gradient dãy màu: đỏ chuyển sắc khi có dấu hiệu gian lận, xám đậm chuyển sắc khi ổn định
-        const avatarBg = hasCheatingSign
-          ? "linear-gradient(135deg, #fb7185 0%, #ef4444 36%, #dc2626 68%, #991b1b 100%)"
-          : getStudentAvatarColor(s.studentName);
-        const avatarCls = hasCheatingSign ? "mon-avatar mon-avatar-alert" : "mon-avatar";
+        const avatarBg = hasAlertAvatar ? ALERT_AVATAR_GRADIENT : getStudentAvatarColor(s.studentName);
         const avatarChar = getStudentInitial(s.studentName);
         const hasPrivateMsg = Boolean(s.adminMessage?.text);
 
@@ -6824,7 +7008,7 @@ service cloud.firestore {
           ? `<span class="mon-badge mon-badge-submitted">${bxIcon("check-circle-solid", "w-3.5 h-3.5")}<span>Đã nộp</span></span>`
           : s.lockedByAdmin
             ? `<span class="mon-badge mon-badge-danger">${bxIcon("lock", "w-3.5 h-3.5")}<span>${s.autoLockReason ? "Tự khóa" : "Đang khóa"}</span></span>`
-            : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span>Đang làm</span></span>`;
+            : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500 dot-pulse"></span><span>Đang làm</span></span>`;
 
         const warnPillHtml = isSevere
           ? `<span title="Tổng thời gian rời trang: ${awaySec} giây" class="mon-badge mon-badge-danger">${bxIcon("error", "w-3.5 h-3.5")}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
@@ -6841,16 +7025,16 @@ service cloud.firestore {
           : `<span class="text-sm n-muted">—</span>`;
 
         const evBtnLabel = snapCnt > 0 ? `Bằng chứng (${snapCnt} ảnh)` : (hasWarn ? `Bằng chứng (${violCnt})` : "Bằng chứng");
-        const evBtnClass = (hasWarn || snapCnt > 0) ? "mon-btn-evidence" : "mon-btn-white";
+        const evBtnClass = (snapCnt > 0 || hasWarn) ? "mon-btn-evidence" : "mon-btn-white";
 
         return `
           <tr class="transition-colors duration-150">
-            <td class="py-3.5 px-4">
-              <div class="flex items-center gap-3 min-w-[190px]">
-                <span class="${avatarCls}" style="background: ${avatarBg};">${escapeHtml(avatarChar)}</span>
+            <td class="py-4 px-4">
+              <div class="flex items-center gap-3 min-w-[200px]">
+                <span class="mon-avatar ${hasAlertAvatar ? "mon-avatar-alert" : ""}" style="background: ${avatarBg};">${escapeHtml(avatarChar)}</span>
                 <div class="min-w-0 space-y-0.5">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" data-sess-paper="${escapeHtml(s.id)}" title="Nhấn để xem bài làm của học sinh" class="font-semibold text-sm n-text truncate hover:underline text-left cursor-pointer">${escapeHtml(s.studentName)}</button>
+                    <button type="button" data-sess-paper="${escapeHtml(s.id)}" title="Nhấn để xem bài làm của học sinh" class="font-semibold text-sm sm:text-[14.5px] n-text truncate hover:underline text-left cursor-pointer">${escapeHtml(s.studentName)}</button>
                     ${s.duplicateNameFlag ? `<span class="mon-badge mon-badge-warn !py-0.5 !px-1.5 !text-[10px]">Trùng tên</span>` : ""}
                     ${(s.extraMinutes || 0) > 0 ? `<span class="mon-badge mon-badge-info !py-0.5 !px-1.5 !text-[10px]">+${s.extraMinutes}p</span>` : ""}
                   </div>
@@ -6863,18 +7047,18 @@ service cloud.firestore {
                 </div>
               </div>
             </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">${statusBadge}</td>
-            <td class="py-3.5 px-3 min-w-[128px]">
-              <div class="flex items-center justify-between gap-2 max-w-[112px]">
-                <span class="font-mono text-xs sm:text-[13px] font-semibold n-text">${prog.done}/${prog.total}</span>
-                <span class="text-[11px] font-mono n-muted">${prog.pct}%</span>
+            <td class="py-4 px-3 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-4 px-3 min-w-[132px]">
+              <div class="flex items-center justify-between gap-2 max-w-[116px]">
+                <span class="font-mono text-xs sm:text-[13px] font-bold n-text">${prog.done}/${prog.total}</span>
+                <span class="text-[11px] font-mono font-semibold n-muted">${prog.pct}%</span>
               </div>
-              <div class="mon-prog-track w-full max-w-[112px] h-1.5 rounded-full overflow-hidden mt-1.5">
-                <div class="mon-prog-fill h-full rounded-full transition-all duration-300" style="width:${prog.pct}%;"></div>
+              <div class="w-full max-w-[116px] h-1.5 rounded-full mon-prog-track overflow-hidden mt-1.5">
+                <div class="h-full rounded-full mon-prog-fill transition-all duration-300" style="width:${prog.pct}%;"></div>
               </div>
             </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">${scoreHtml}</td>
-            <td class="py-3.5 px-3">
+            <td class="py-4 px-3 whitespace-nowrap">${scoreHtml}</td>
+            <td class="py-4 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${warnPillHtml}
                 ${ssCnt > 0 ? `<span class="mon-badge mon-badge-danger">${bxIcon("camera", "w-3.5 h-3.5")}<span>Chụp MH ×${ssCnt}</span></span>` : ""}
@@ -6883,11 +7067,11 @@ service cloud.firestore {
                 ${s.screenShareStatus === "unsupported" ? `<span class="mon-badge mon-badge-white">${bxIcon("video-off", "w-3.5 h-3.5")}<span>Không hỗ trợ MH</span></span>` : ""}
               </div>
             </td>
-            <td class="py-3.5 px-4 text-right">
+            <td class="py-4 px-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <button type="button" data-sess-paper="${escapeHtml(s.id)}" title="Xem chi tiết bài làm (trực tiếp / sau khi nộp)" class="mon-btn-white">${bxIcon("book", "w-3.5 h-3.5")}<span>Bài làm</span></button>
                 <button type="button" data-sess-logs="${escapeHtml(s.id)}" class="${evBtnClass}">${bxIcon("file", "w-3.5 h-3.5")}<span>${evBtnLabel}</span></button>
-                <button type="button" data-sess-msg="${escapeHtml(s.id)}" title="${hasPrivateMsg ? "Đã gửi nhắc nhở — bấm để xem hoặc gửi thêm" : "Gửi tin nhắn nhắc nhở riêng"}" class="mon-btn-white">${bxIcon("message", "w-3.5 h-3.5")}<span>Nhắc nhở</span>${hasPrivateMsg ? `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0"></span>` : ""}</button>
+                <button type="button" data-sess-msg="${escapeHtml(s.id)}" title="${hasPrivateMsg ? "Đã gửi nhắc nhở — bấm để xem hoặc gửi thêm" : "Gửi tin nhắn nhắc nhở riêng"}" class="mon-btn-white">${bxIcon("message", "w-3.5 h-3.5")}<span>Nhắc nhở</span>${hasPrivateMsg ? `<span class="w-1.5 h-1.5 rounded-full bg-zinc-600 dark:bg-zinc-300 shrink-0"></span>` : ""}</button>
                 ${s.status !== "submitted" ? `
                   <button type="button" data-sess-addtime="${escapeHtml(s.id)}" title="Cộng +5 phút riêng" class="mon-action-btn">${bxIcon("plus", "w-3.5 h-3.5")}<span>5p</span></button>
                   <button type="button" data-sess-lock="${escapeHtml(s.id)}" class="mon-action-btn">${bxIcon(s.lockedByAdmin ? "lock-open" : "lock", "w-3.5 h-3.5")}<span>${s.lockedByAdmin ? "Mở khóa" : "Khóa"}</span></button>
@@ -7168,6 +7352,7 @@ service cloud.firestore {
             <!-- Thanh công cụ điều hành phòng thi -->
             <div class="mon-toolbar flex flex-col xl:flex-row xl:items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
+                <button id="monitorEditRoomBtn" type="button" class="mon-action-btn">${bxIcon("edit", "w-3.5 h-3.5")}<span>Chỉnh sửa phòng</span></button>
                 <button id="monitorEditScheduleBtn" type="button" class="mon-action-btn">${bxIcon("calendar", "w-3.5 h-3.5")}<span>Lịch mở</span></button>
                 <div class="inline-flex items-center rounded-lg border n-border-s overflow-hidden bg-[var(--bg-card)]">
                   <span class="px-2.5 py-1.5 text-[11px] font-medium n-muted n-subtle inline-flex items-center gap-1">${bxIcon("time", "w-3.5 h-3.5")}<span>Cộng giờ</span></span>
@@ -7194,7 +7379,7 @@ service cloud.firestore {
             ` : ""}
           </div>
 
-          <!-- Bảng danh sách thí sinh tối giản trắng - xám kiểu Notion -->
+          <!-- Bảng danh sách thí sinh trắng - xám tối giản như ảnh mẫu -->
           <div class="mon-table-card rounded-2xl overflow-hidden">
             <div class="mon-table-bar px-3 sm:px-4 py-3 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
               <div class="mon-tab-strip">
@@ -7214,15 +7399,15 @@ service cloud.firestore {
               </div>
 
               <div class="relative w-full lg:w-72">
-                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#a1a1aa] dark:text-[#71717a]">${bxIcon("search", "w-4 h-4")}</span>
-                <input id="monitorSearchInput" type="text" value="${escapeHtml(state.monitorSearch)}" placeholder="Tìm tên hoặc lớp..." class="w-full pl-9 pr-3 py-2 rounded-lg text-xs sm:text-[13px] mon-table-search" />
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">${bxIcon("search", "w-4 h-4")}</span>
+                <input id="monitorSearchInput" type="text" value="${escapeHtml(state.monitorSearch)}" placeholder="Tìm tên hoặc lớp..." class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-[13px] mon-table-search" />
               </div>
             </div>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr class="mon-table-thead-row border-b text-[11px] font-semibold uppercase tracking-wider">
+                  <tr class="mon-table-thead-row border-b text-[11px] font-bold uppercase tracking-wider">
                     <th class="py-3 px-4">Học sinh</th>
                     <th class="py-3 px-3">Trạng thái</th>
                     <th class="py-3 px-3">Tiến độ</th>
@@ -7255,6 +7440,7 @@ service cloud.firestore {
         state.monitorAlertSound = !state.monitorAlertSound;
         renderAdminMonitor(host, false);
       });
+      document.getElementById("monitorEditRoomBtn")?.addEventListener("click", () => startEditRoom(room.id));
       document.getElementById("monitorEditScheduleBtn")?.addEventListener("click", () => openEditScheduleModal(room));
       host.querySelectorAll("[data-mon-filter]").forEach((btn) => btn.addEventListener("click", () => {
         state.monitorFilter = btn.dataset.monFilter;
@@ -7284,13 +7470,14 @@ service cloud.firestore {
       if (room.broadcastMessage?.text) triggerMathJax(host);
     }
 
-    /* --- Tab 3: Tạo đề từ LaTeX (có tùy chỉnh ngày mở & khung giờ mở) --- */
+    /* --- Tab 3: Tạo đề từ LaTeX / Chỉnh sửa phòng thi --- */
     function renderCreateSchedulePreviewHtml() {
+      const isEditing = Boolean(state.editingRoomId);
       if (state.draftScheduleMode === "immediate") {
         const dur = Math.max(5, Number(state.draftDuration) || 90);
         return `
           <div class="rounded-xl px-3.5 py-2.5 text-xs n-subtle border n-border n-text-2">
-            Phòng sẽ <strong class="n-text">mở ngay khi tạo</strong> và tự động đóng sau <strong class="n-text">${dur} phút</strong>.
+            Phòng sẽ <strong class="n-text">${isEditing ? "mở ngay khi lưu" : "mở ngay khi tạo"}</strong> và tự động đóng sau <strong class="n-text">${dur} phút</strong>.
           </div>
         `;
       }
@@ -7303,190 +7490,260 @@ service cloud.firestore {
       if (eTs <= sTs) {
         return `<div class="rounded-xl px-3.5 py-2.5 text-xs border font-medium" style="background: var(--danger-soft); border-color: var(--danger); color: var(--danger);">Lỗi: Ngày &amp; giờ đóng phải sau ngày &amp; giờ mở.</div>`;
       }
-      if (eTs <= Date.now()) {
+      if (!isEditing && eTs <= Date.now()) {
         return `<div class="rounded-xl px-3.5 py-2.5 text-xs border font-medium" style="background: var(--danger-soft); border-color: var(--danger); color: var(--danger);">Lỗi: Ngày &amp; giờ đóng đang ở trong quá khứ.</div>`;
       }
       const winMs = eTs - sTs;
+      const pastNote = isEditing && eTs <= Date.now()
+        ? `<div class="mt-1 font-semibold" style="color: var(--warning);">Lưu ý: Giờ đóng đã qua — phòng sẽ giữ/chuyển sang trạng thái đã đóng (vẫn lưu mọi thay đổi đề &amp; tùy chọn).</div>`
+        : "";
       const shorterWarn = winMs < dur * 60000
         ? `<div class="mt-1 font-semibold" style="color: var(--warning);">⚠ Khung mở (${formatWindowDurationVi(winMs)}) ngắn hơn thời lượng bài (${dur} phút) — học sinh sẽ tự nộp khi đến giờ đóng.</div>`
         : `<div class="mt-1 n-text-2">Học sinh vào trong khung này được làm tối đa <strong>${dur} phút</strong> (không vượt quá giờ đóng phòng).</div>`;
       return `
         <div class="rounded-xl px-3.5 py-2.5 text-xs border leading-relaxed" style="background: var(--accent-soft); border-color: var(--accent); color: var(--text-primary);">
           <div><strong>Khung mở:</strong> ${escapeHtml(formatScheduleWindowLabel(sTs, eTs))} (${escapeHtml(formatWindowDurationVi(winMs))})</div>
-          ${shorterWarn}
+          ${shorterWarn}${pastNote}
         </div>
       `;
     }
 
     function renderAdminCreate(host) {
       if (!host) return;
+      const isEditing = Boolean(state.editingRoomId);
+      const editingRoom = isEditing ? state.rooms.find((r) => r.id === state.editingRoomId) : null;
+      if (isEditing && !editingRoom) {
+        cancelEditRoom(false);
+        return renderAdminCreate(host);
+      }
+
       if (!state.draftRoomCode) state.draftRoomCode = generateRoomCode();
       if (state.draftScheduleMode === "scheduled") ensureDefaultDraftSchedule();
 
       const parsed = state.draftParsed;
       const warnings = parsed?.warnings || [];
       const ed = parsed?.examData;
+      const assetEntries = Object.entries(state.draftUploadedAssets || {}).filter(([, val]) => Boolean(val));
+      const roomSubmittedCnt = isEditing
+        ? state.sessions.filter((s) => s.roomId === state.editingRoomId && s.status === "submitted").length
+        : 0;
+      const roomInProgCnt = isEditing
+        ? state.sessions.filter((s) => s.roomId === state.editingRoomId && s.status !== "submitted").length
+        : 0;
 
       host.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="n-card rounded-2xl p-5 space-y-4">
-              <h2 class="text-sm font-bold n-text">1. Cấu hình phòng thi, Lịch mở &amp; Chống gian lận</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Tên bài kiểm tra</label>
-                  <input id="cRoomName" type="text" value="${escapeHtml(state.draftRoomName)}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
+        <div class="space-y-4">
+          ${isEditing && editingRoom ? `
+            <div class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background: var(--accent-soft); border-color: var(--accent);">
+              <div class="space-y-0.5 text-xs sm:text-sm">
+                <div class="font-bold n-text flex flex-wrap items-center gap-2">
+                  <span>Đang chỉnh sửa phòng thi: ${escapeHtml(editingRoom.name)}</span>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded-lg n-card">${escapeHtml(editingRoom.code)}</span>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Mã phòng</label>
-                  <input id="cRoomCode" type="text" value="${escapeHtml(state.draftRoomCode)}" class="w-full px-3.5 py-2 rounded-xl text-sm font-mono uppercase n-input" />
+                <div class="text-xs n-text-2 leading-relaxed">
+                  Bạn có thể sửa đề LaTeX, đáp án, ảnh đính kèm, tên/mật khẩu, lịch mở và các tùy chọn chống gian lận.
+                  ${roomInProgCnt > 0 ? `<span class="font-semibold" style="color: var(--warning);"> Lưu ý: Hiện có ${roomInProgCnt} học sinh đang làm bài — hạn chế xóa/đổi thứ tự câu hỏi để tránh lệch đáp án đã chọn.</span>` : ""}
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Mật khẩu vào phòng</label>
-                  <input id="cRoomPass" type="text" value="${escapeHtml(state.draftRoomPass)}" class="w-full px-3.5 py-2 rounded-xl text-sm font-mono n-input" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Thời gian làm bài (phút)</label>
-                  <input id="cDuration" type="number" min="5" max="300" value="${state.draftDuration}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Thang điểm</label>
-                  <select id="cGradingMode" class="w-full px-3.5 py-2 rounded-xl text-sm n-input">
-                    <option value="thpt2025" ${state.draftGradingMode === "thpt2025" ? "selected" : ""}>Chuẩn THPT 2025 (3 – 4 – 3)</option>
-                    <option value="fixed" ${state.draftGradingMode === "fixed" ? "selected" : ""}>Điểm cố định (P1: 0.25đ • P3: 0.5đ)</option>
-                  </select>
-                </div>
+              </div>
+              <button id="cancelEditRoomBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold n-btn-ghost shrink-0">Hủy chỉnh sửa</button>
+            </div>
+          ` : ""}
 
-                <!-- Tùy chỉnh ngày mở & khung giờ mở -->
-                <div class="sm:col-span-2 p-3.5 rounded-2xl n-subtle border n-border space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-xs font-bold n-text">Ngày mở &amp; khung giờ mở phòng</div>
-                    <div class="seg-switch">
-                      <button type="button" data-sched-mode="immediate" class="seg-switch-btn ${state.draftScheduleMode === "immediate" ? "active" : ""}">Mở ngay</button>
-                      <button type="button" data-sched-mode="scheduled" class="seg-switch-btn ${state.draftScheduleMode === "scheduled" ? "active" : ""}">Hẹn ngày &amp; khung giờ</button>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="n-card rounded-2xl p-5 space-y-4">
+                <h2 class="text-sm font-bold n-text">1. Cấu hình phòng thi, Lịch mở &amp; Chống gian lận</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Tên bài kiểm tra</label>
+                    <input id="cRoomName" type="text" value="${escapeHtml(state.draftRoomName)}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Mã phòng</label>
+                    <input id="cRoomCode" type="text" value="${escapeHtml(state.draftRoomCode)}" class="w-full px-3.5 py-2 rounded-xl text-sm font-mono uppercase n-input" />
+                    ${isEditing ? `<div class="text-[10px] n-muted mt-1">Đổi mã phòng sẽ thay đổi đường dẫn/mã QR cũ.</div>` : ""}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Mật khẩu vào phòng</label>
+                    <input id="cRoomPass" type="text" value="${escapeHtml(state.draftRoomPass)}" class="w-full px-3.5 py-2 rounded-xl text-sm font-mono n-input" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Thời gian làm bài (phút)</label>
+                    <input id="cDuration" type="number" min="5" max="300" value="${state.draftDuration}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Thang điểm</label>
+                    <select id="cGradingMode" class="w-full px-3.5 py-2 rounded-xl text-sm n-input">
+                      <option value="thpt2025" ${state.draftGradingMode === "thpt2025" ? "selected" : ""}>Chuẩn THPT 2025 (3 – 4 – 3)</option>
+                      <option value="fixed" ${state.draftGradingMode === "fixed" ? "selected" : ""}>Điểm cố định từng câu</option>
+                    </select>
+                  </div>
+
+                  <div id="cFixedPointsRow" class="${state.draftGradingMode === "fixed" ? "" : "hidden"} sm:col-span-2 grid grid-cols-2 gap-3 p-3 rounded-xl n-subtle border n-border">
+                    <div>
+                      <label class="block text-[11px] font-semibold n-text-2 mb-1">Điểm mỗi câu Phần I</label>
+                      <input id="cP1Point" type="number" step="0.05" min="0.05" max="5" value="${state.draftP1Point}" class="w-full px-3 py-1.5 rounded-lg text-sm font-mono n-input" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold n-text-2 mb-1">Điểm mỗi câu Phần III</label>
+                      <input id="cP3Point" type="number" step="0.05" min="0.05" max="5" value="${state.draftP3Point}" class="w-full px-3 py-1.5 rounded-lg text-sm font-mono n-input" />
                     </div>
                   </div>
 
-                  ${state.draftScheduleMode === "scheduled" ? `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label class="block text-xs font-semibold n-text-2 mb-1">Ngày &amp; giờ mở đề</label>
-                        <input id="cStartAt" type="datetime-local" value="${escapeHtml(state.draftStartAt)}" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm n-input" />
-                      </div>
-                      <div>
-                        <label class="block text-xs font-semibold n-text-2 mb-1">Ngày &amp; giờ đóng đề</label>
-                        <input id="cEndAt" type="datetime-local" value="${escapeHtml(state.draftEndAt)}" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm n-input" />
+                  <!-- Tùy chỉnh ngày mở & khung giờ mở -->
+                  <div class="sm:col-span-2 p-3.5 rounded-2xl n-subtle border n-border space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="text-xs font-bold n-text">Ngày mở &amp; khung giờ mở phòng</div>
+                      <div class="seg-switch">
+                        <button type="button" data-sched-mode="immediate" class="seg-switch-btn ${state.draftScheduleMode === "immediate" ? "active" : ""}">Mở ngay</button>
+                        <button type="button" data-sched-mode="scheduled" class="seg-switch-btn ${state.draftScheduleMode === "scheduled" ? "active" : ""}">Hẹn ngày &amp; khung giờ</button>
                       </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[11px] font-semibold n-muted mr-0.5">Chọn nhanh:</span>
-                      <button type="button" data-sched-preset="match_dur" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Đóng theo thời lượng</button>
-                      <button type="button" data-sched-preset="2h" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Khung 2 giờ</button>
-                      <button type="button" data-sched-preset="eod" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Cuối ngày (23:59)</button>
-                      <button type="button" data-sched-preset="1d" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Mở 1 ngày</button>
-                    </div>
-                  ` : ""}
 
-                  <div id="createSchedulePreview">${renderCreateSchedulePreviewHtml()}</div>
-                </div>
+                    ${state.draftScheduleMode === "scheduled" ? `
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="block text-xs font-semibold n-text-2 mb-1">Ngày &amp; giờ mở đề</label>
+                          <input id="cStartAt" type="datetime-local" value="${escapeHtml(state.draftStartAt)}" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm n-input" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold n-text-2 mb-1">Ngày &amp; giờ đóng đề</label>
+                          <input id="cEndAt" type="datetime-local" value="${escapeHtml(state.draftEndAt)}" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm n-input" />
+                        </div>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-semibold n-muted mr-0.5">Chọn nhanh:</span>
+                        <button type="button" data-sched-preset="match_dur" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Đóng theo thời lượng</button>
+                        <button type="button" data-sched-preset="2h" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Khung 2 giờ</button>
+                        <button type="button" data-sched-preset="eod" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Cuối ngày (23:59)</button>
+                        <button type="button" data-sched-preset="1d" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold n-btn-ghost">Mở 1 ngày</button>
+                      </div>
+                    ` : ""}
 
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Tự khóa nếu cảnh báo ≥ (lần, 0 = tắt)</label>
-                  <input id="cMaxViolations" type="number" min="0" max="50" value="${state.draftMaxViolations}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold n-text-2 mb-1">Tự khóa nếu rời trang ≥ (giây, 0 = tắt)</label>
-                  <input id="cMaxAwaySeconds" type="number" min="0" max="1800" value="${state.draftMaxAwaySeconds}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
-                </div>
-
-                <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
-                  <input id="cShuffleExam" type="checkbox" ${state.draftShuffleExam ? "checked" : ""} class="mt-0.5 rounded" />
-                  <span class="n-text-2 leading-relaxed">
-                    <strong class="n-text">Trộn thứ tự câu &amp; đảo phương án A/B/C/D</strong> (cố định theo từng học sinh — F5 không đổi đề; tự bỏ qua đảo đáp án chứa "Cả A và B" / "Tất cả"; giữ nguyên a/b/c/d ở Phần II).
-                  </span>
-                </label>
-
-                <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
-                  <input id="cRequireFullscreen" type="checkbox" ${state.draftRequireFullscreen ? "checked" : ""} class="mt-0.5 rounded" />
-                  <span class="n-text-2 leading-relaxed">
-                    <strong class="n-text">Yêu cầu chế độ Toàn màn hình (máy tính)</strong> — tự ghi nhận bằng chứng nếu học sinh nhấn <code>Esc</code> để thoát.
-                  </span>
-                </label>
-
-                <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
-                  <input id="cRequireScreenShare" type="checkbox" ${state.draftRequireScreenShare ? "checked" : ""} class="mt-0.5 rounded" />
-                  <span class="n-text-2 leading-relaxed">
-                    <strong class="n-text">Yêu cầu chia sẻ màn hình lưu ảnh bằng chứng</strong> (chỉ hỗ trợ trên máy tính — Chrome/Edge/Safari macOS; iPhone/iPad/Android tự chuyển sang ghi nhận đa nhiệm &amp; rời app).
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div class="n-card rounded-2xl p-5 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-sm font-bold n-text">2. Mã nguồn LaTeX (.tex)</h2>
-                <label class="px-3 py-1.5 rounded-xl text-xs font-medium n-btn-ghost cursor-pointer">
-                  Đính kèm ảnh PNG/SVG (tự nén)
-                  <input id="cAssetFiles" type="file" multiple accept="image/*,.svg" class="hidden" />
-                </label>
-              </div>
-              <textarea id="latexSourceArea" rows="12" placeholder="Dán mã nguồn đề thi có \phanI, \phanII, \phanIII..."
-                class="w-full p-3.5 rounded-xl text-xs font-mono leading-relaxed n-input">${escapeHtml(state.draftLatex)}</textarea>
-              <div class="flex flex-wrap gap-2">
-                <button id="parseLatexBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold n-btn-primary">Phân tích &amp; Kiểm tra lỗi</button>
-                <button id="compileTikzBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium n-btn-ghost">Biên dịch TikZJax</button>
-                <button id="publishRoomBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold" style="background: var(--success-solid); color: #fff;">${state.draftScheduleMode === "scheduled" ? "Tạo & Lên lịch phòng thi" : "Tạo & Mở phòng thi"}</button>
-              </div>
-              <div class="text-[11px] n-muted">Đã đính kèm: <strong>${Object.keys(state.draftUploadedAssets).length}</strong> tệp ảnh/SVG (lưu tách từng file con — không lo giới hạn 1 MB).</div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-5 space-y-4">
-            <div class="n-card rounded-2xl p-5 space-y-3">
-              <h2 class="text-sm font-bold n-text">3. Báo cáo kiểm tra &amp; Xem trước</h2>
-              ${parsed ? `
-                <div class="grid grid-cols-3 gap-2 text-xs text-center">
-                  <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần I</div><div class="text-lg font-bold n-text">${ed.p1.length}</div></div>
-                  <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần II</div><div class="text-lg font-bold n-text">${ed.p2.length}</div></div>
-                  <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần III</div><div class="text-lg font-bold n-text">${ed.p3.length}</div></div>
-                </div>
-                ${warnings.length ? `
-                  <div class="rounded-xl p-3 text-xs space-y-1 max-h-40 overflow-y-auto" style="background: var(--warning-soft); color: var(--warning);">
-                    <div class="font-bold">Cảnh báo phát hiện (${warnings.length}):</div>
-                    ${warnings.map((w) => `<div>• ${escapeHtml(w)}</div>`).join("")}
+                    <div id="createSchedulePreview">${renderCreateSchedulePreviewHtml()}</div>
                   </div>
-                ` : `<div class="rounded-xl p-3 text-xs font-medium" style="background: var(--success-soft); color: var(--success);">Không phát hiện lỗi cấu trúc hay lệch đáp án!</div>`}
-                <div class="pt-2 border-t n-border space-y-2 max-h-[28rem] overflow-y-auto pr-1 text-xs">
-                  <div class="font-semibold n-text-2">Xem trước nhanh (${ed.p1.length + ed.p2.length + ed.p3.length} câu):</div>
-                  ${(ed.p1 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
-                      <div class="flex items-center justify-between gap-2">
-                        <strong class="n-text">P1 · Câu ${i + 1}</strong>
-                        <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--success-soft); color: var(--success);">ĐA: ${"ABCD"[parsed.keyData.p1[q.id]] || "?"}</span>
-                      </div>
-                      <div class="n-text">${renderLatexHtml(q.stem)}</div>
-                    </div>
-                  `).join("")}
-                  ${(ed.p2 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
-                      <div class="flex items-center justify-between gap-2">
-                        <strong class="n-text">P2 · Câu ${i + 1}</strong>
-                        <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft); color: var(--accent-deep);">ĐA: ${(parsed.keyData.p2[q.id] || []).map((v) => v ? "Đ" : "S").join("-")}</span>
-                      </div>
-                      <div class="n-text">${renderLatexHtml(q.stem)}</div>
-                    </div>
-                  `).join("")}
-                  ${(ed.p3 || []).map((q, i) => `
-                    <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
-                      <div class="flex items-center justify-between gap-2">
-                        <strong class="n-text">P3 · Câu ${i + 1}</strong>
-                        <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--warning-soft); color: var(--warning);">ĐA: ${escapeHtml(parsed.keyData.p3[q.id] || "—")}</span>
-                      </div>
-                      <div class="n-text">${renderLatexHtml(q.stem)}</div>
-                    </div>
-                  `).join("")}
+
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Tự khóa nếu cảnh báo ≥ (lần, 0 = tắt)</label>
+                    <input id="cMaxViolations" type="number" min="0" max="50" value="${state.draftMaxViolations}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold n-text-2 mb-1">Tự khóa nếu rời trang ≥ (giây, 0 = tắt)</label>
+                    <input id="cMaxAwaySeconds" type="number" min="0" max="1800" value="${state.draftMaxAwaySeconds}" class="w-full px-3.5 py-2 rounded-xl text-sm n-input" />
+                  </div>
+
+                  <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
+                    <input id="cShuffleExam" type="checkbox" ${state.draftShuffleExam ? "checked" : ""} class="mt-0.5 rounded" />
+                    <span class="n-text-2 leading-relaxed">
+                      <strong class="n-text">Trộn thứ tự câu &amp; đảo phương án A/B/C/D</strong> (cố định theo từng học sinh — F5 không đổi đề; tự bỏ qua đảo đáp án chứa "Cả A và B" / "Tất cả"; giữ nguyên a/b/c/d ở Phần II).
+                    </span>
+                  </label>
+
+                  <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
+                    <input id="cRequireFullscreen" type="checkbox" ${state.draftRequireFullscreen ? "checked" : ""} class="mt-0.5 rounded" />
+                    <span class="n-text-2 leading-relaxed">
+                      <strong class="n-text">Yêu cầu chế độ Toàn màn hình (máy tính)</strong> — tự ghi nhận bằng chứng nếu học sinh nhấn <code>Esc</code> để thoát.
+                    </span>
+                  </label>
+
+                  <label class="sm:col-span-2 flex items-start gap-2.5 p-3 rounded-xl n-subtle border n-border cursor-pointer text-xs">
+                    <input id="cRequireScreenShare" type="checkbox" ${state.draftRequireScreenShare ? "checked" : ""} class="mt-0.5 rounded" />
+                    <span class="n-text-2 leading-relaxed">
+                      <strong class="n-text">Yêu cầu chia sẻ màn hình lưu ảnh bằng chứng</strong> (chỉ hỗ trợ trên máy tính — Chrome/Edge/Safari macOS; iPhone/iPad/Android tự chuyển sang ghi nhận đa nhiệm &amp; rời app).
+                    </span>
+                  </label>
                 </div>
-              ` : `<div class="text-xs n-muted">Nhấn <strong>Phân tích &amp; Kiểm tra lỗi</strong> để rà soát đề trước khi mở phòng.</div>`}
+              </div>
+
+              <div class="n-card rounded-2xl p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-sm font-bold n-text">2. Mã nguồn LaTeX (.tex)</h2>
+                  <label class="px-3 py-1.5 rounded-xl text-xs font-medium n-btn-ghost cursor-pointer">
+                    Đính kèm ảnh PNG/SVG (tự nén)
+                    <input id="cAssetFiles" type="file" multiple accept="image/*,.svg" class="hidden" />
+                  </label>
+                </div>
+                <textarea id="latexSourceArea" rows="12" placeholder="Dán mã nguồn đề thi có \phanI, \phanII, \phanIII..."
+                  class="w-full p-3.5 rounded-xl text-xs font-mono leading-relaxed n-input">${escapeHtml(state.draftLatex)}</textarea>
+
+                ${isEditing ? `
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl n-subtle border n-border cursor-pointer text-xs">
+                    <input id="cEditRegrade" type="checkbox" ${state.draftEditRegrade ? "checked" : ""} class="rounded" />
+                    <span class="n-text-2">Tự động chấm lại toàn bộ bài đã nộp sau khi lưu${roomSubmittedCnt > 0 ? ` (<strong class="n-text">${roomSubmittedCnt}</strong> bài)` : ""}.</span>
+                  </label>
+                ` : ""}
+
+                <div class="flex flex-wrap gap-2">
+                  <button id="parseLatexBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold n-btn-primary">Phân tích &amp; Kiểm tra lỗi</button>
+                  <button id="compileTikzBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium n-btn-ghost">Biên dịch TikZJax</button>
+                  <button id="publishRoomBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold" style="background: var(--success-solid); color: #fff;">
+                    ${isEditing ? "Lưu thay đổi phòng thi" : (state.draftScheduleMode === "scheduled" ? "Tạo & Lên lịch phòng thi" : "Tạo & Mở phòng thi")}
+                  </button>
+                  ${isEditing ? `<button id="cancelEditRoomBtn2" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium n-btn-ghost">Hủy</button>` : ""}
+                </div>
+
+                <div class="text-[11px] n-muted">Đã đính kèm: <strong>${assetEntries.length}</strong> tệp ảnh/SVG (lưu tách từng file con — không lo giới hạn 1 MB).</div>
+                ${assetEntries.length ? `
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    ${assetEntries.map(([k, src]) => `
+                      <div class="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl border n-border n-subtle text-[11px] max-w-full">
+                        <img src="${src}" alt="${escapeHtml(k)}" class="w-6 h-6 object-contain rounded bg-white border n-border shrink-0" />
+                        <span class="font-mono n-text truncate max-w-[140px]">${escapeHtml(k)}</span>
+                        <button type="button" data-del-asset="${escapeHtml(k)}" title="Gỡ ảnh này" class="text-xs font-bold px-1 rounded hover:bg-red-100" style="color: var(--danger);">×</button>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-4">
+              <div class="n-card rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-bold n-text">3. Báo cáo kiểm tra &amp; Xem trước</h2>
+                ${parsed ? `
+                  <div class="grid grid-cols-3 gap-2 text-xs text-center">
+                    <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần I</div><div class="text-lg font-bold n-text">${ed.p1.length}</div></div>
+                    <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần II</div><div class="text-lg font-bold n-text">${ed.p2.length}</div></div>
+                    <div class="p-2.5 rounded-xl n-subtle border n-border"><div class="n-muted">Phần III</div><div class="text-lg font-bold n-text">${ed.p3.length}</div></div>
+                  </div>
+                  ${warnings.length ? `
+                    <div class="rounded-xl p-3 text-xs space-y-1 max-h-40 overflow-y-auto" style="background: var(--warning-soft); color: var(--warning);">
+                      <div class="font-bold">Cảnh báo phát hiện (${warnings.length}):</div>
+                      ${warnings.map((w) => `<div>• ${escapeHtml(w)}</div>`).join("")}
+                    </div>
+                  ` : `<div class="rounded-xl p-3 text-xs font-medium" style="background: var(--success-soft); color: var(--success);">Không phát hiện lỗi cấu trúc hay lệch đáp án!</div>`}
+                  <div class="pt-2 border-t n-border space-y-2 max-h-[28rem] overflow-y-auto pr-1 text-xs">
+                    <div class="font-semibold n-text-2">Xem trước nhanh (${ed.p1.length + ed.p2.length + ed.p3.length} câu):</div>
+                    ${(ed.p1 || []).map((q, i) => `
+                      <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
+                        <div class="flex items-center justify-between gap-2">
+                          <strong class="n-text">P1 · Câu ${i + 1}</strong>
+                          <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--success-soft); color: var(--success);">ĐA: ${"ABCD"[parsed.keyData.p1[q.id]] || "?"}</span>
+                        </div>
+                        <div class="n-text">${renderLatexHtml(q.stem)}</div>
+                      </div>
+                    `).join("")}
+                    ${(ed.p2 || []).map((q, i) => `
+                      <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
+                        <div class="flex items-center justify-between gap-2">
+                          <strong class="n-text">P2 · Câu ${i + 1}</strong>
+                          <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--accent-soft); color: var(--accent-deep);">ĐA: ${(parsed.keyData.p2[q.id] || []).map((v) => v ? "Đ" : "S").join("-")}</span>
+                        </div>
+                        <div class="n-text">${renderLatexHtml(q.stem)}</div>
+                      </div>
+                    `).join("")}
+                    ${(ed.p3 || []).map((q, i) => `
+                      <div class="p-3 rounded-xl n-subtle border n-border space-y-1 q-scroll-box">
+                        <div class="flex items-center justify-between gap-2">
+                          <strong class="n-text">P3 · Câu ${i + 1}</strong>
+                          <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px]" style="background: var(--warning-soft); color: var(--warning);">ĐA: ${escapeHtml(parsed.keyData.p3[q.id] || "—")}</span>
+                        </div>
+                        <div class="n-text">${renderLatexHtml(q.stem)}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `<div class="text-xs n-muted">Nhấn <strong>Phân tích &amp; Kiểm tra lỗi</strong> để rà soát đề trước khi mở phòng.</div>`}
+              </div>
             </div>
           </div>
         </div>
@@ -7498,12 +7755,18 @@ service cloud.firestore {
         state.draftRoomPass = (document.getElementById("cRoomPass")?.value || "").trim();
         state.draftDuration = Math.max(5, Number(document.getElementById("cDuration")?.value) || 90);
         state.draftGradingMode = document.getElementById("cGradingMode")?.value || "thpt2025";
+        const p1PtEl = document.getElementById("cP1Point");
+        const p3PtEl = document.getElementById("cP3Point");
+        if (p1PtEl) state.draftP1Point = Math.max(0.01, Number(p1PtEl.value) || 0.25);
+        if (p3PtEl) state.draftP3Point = Math.max(0.01, Number(p3PtEl.value) || 0.5);
         state.draftMaxViolations = Math.max(0, Number(document.getElementById("cMaxViolations")?.value) || 0);
         state.draftMaxAwaySeconds = Math.max(0, Number(document.getElementById("cMaxAwaySeconds")?.value) || 0);
         state.draftShuffleExam = Boolean(document.getElementById("cShuffleExam")?.checked);
         state.draftRequireFullscreen = Boolean(document.getElementById("cRequireFullscreen")?.checked);
         state.draftRequireScreenShare = Boolean(document.getElementById("cRequireScreenShare")?.checked);
         state.draftLatex = document.getElementById("latexSourceArea")?.value || "";
+        const regEl = document.getElementById("cEditRegrade");
+        if (regEl) state.draftEditRegrade = Boolean(regEl.checked);
         const sEl = document.getElementById("cStartAt");
         const eEl = document.getElementById("cEndAt");
         if (sEl) state.draftStartAt = sEl.value;
@@ -7516,9 +7779,30 @@ service cloud.firestore {
         if (box) box.innerHTML = renderCreateSchedulePreviewHtml();
       };
 
+      document.getElementById("cancelEditRoomBtn")?.addEventListener("click", () => cancelEditRoom(true));
+      document.getElementById("cancelEditRoomBtn2")?.addEventListener("click", () => cancelEditRoom(true));
+      document.getElementById("cGradingMode")?.addEventListener("change", (e) => {
+        state.draftGradingMode = e.target.value;
+        document.getElementById("cFixedPointsRow")?.classList.toggle("hidden", state.draftGradingMode !== "fixed");
+      });
+      document.getElementById("latexSourceArea")?.addEventListener("input", () => {
+        state.draftLatexDirty = true;
+      });
       document.getElementById("cDuration")?.addEventListener("input", refreshCreateSchedPreview);
       document.getElementById("cStartAt")?.addEventListener("input", refreshCreateSchedPreview);
       document.getElementById("cEndAt")?.addEventListener("input", refreshCreateSchedPreview);
+
+      host.querySelectorAll("[data-del-asset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDraftFields();
+          const key = btn.dataset.delAsset;
+          delete state.draftUploadedAssets[key];
+          if (state.draftParsed?.assets) delete state.draftParsed.assets[key];
+          state.draftLatexDirty = true;
+          showToast(`Đã gỡ ảnh "${key}".`, "info");
+          renderAdminCreate(host);
+        });
+      });
 
       host.querySelectorAll("[data-sched-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -7563,6 +7847,7 @@ service cloud.firestore {
           }
         }
         syncDraftFields();
+        state.draftLatexDirty = true;
         showToast(`Đã nạp ${files.length} tệp ảnh/SVG${compressedCount ? ` (tự nén tối ưu ${compressedCount} ảnh)` : ""}.`, "success");
         renderAdminCreate(host);
       });
@@ -7571,6 +7856,7 @@ service cloud.firestore {
         syncDraftFields();
         if (!state.draftLatex.trim()) return showToast("Vui lòng dán mã nguồn LaTeX trước khi phân tích.", "warn");
         state.draftParsed = parseLatexExam(state.draftLatex, state.draftUploadedAssets);
+        state.draftLatexDirty = false;
         const p = state.draftParsed;
         const total = p.examData.p1.length + p.examData.p2.length + p.examData.p3.length;
         showToast(`Đã phân tích: ${p.examData.p1.length} TN · ${p.examData.p2.length} Đ/S · ${p.examData.p3.length} TLN (${total} câu).`, total ? "success" : "warn");
@@ -7579,14 +7865,27 @@ service cloud.firestore {
 
       document.getElementById("compileTikzBtn")?.addEventListener("click", () => {
         syncDraftFields();
-        if (!state.draftParsed) state.draftParsed = parseLatexExam(state.draftLatex, state.draftUploadedAssets);
+        if (!state.draftParsed || state.draftLatexDirty) {
+          state.draftParsed = parseLatexExam(state.draftLatex, state.draftUploadedAssets);
+          state.draftLatexDirty = false;
+        }
         compilePendingTikzInDraft();
       });
 
       document.getElementById("publishRoomBtn")?.addEventListener("click", async () => {
+        const pubBtn = document.getElementById("publishRoomBtn");
+        if (pubBtn?.disabled) return;
         syncDraftFields();
-        if (!state.draftParsed) state.draftParsed = parseLatexExam(state.draftLatex, state.draftUploadedAssets);
-        const p = state.draftParsed;
+
+        const editing = Boolean(state.editingRoomId);
+        const existingRoom = editing ? state.rooms.find((r) => r.id === state.editingRoomId) : null;
+        if (editing && !existingRoom) return showToast("Không tìm thấy phòng thi đang chỉnh sửa.", "error");
+
+        if (!state.draftParsed || state.draftLatexDirty) {
+          state.draftParsed = parseLatexExam(state.draftLatex, state.draftUploadedAssets);
+          state.draftLatexDirty = false;
+        }
+        const p = { ...state.draftParsed, assets: { ...state.draftUploadedAssets } };
         if (p.examData.p1.length + p.examData.p2.length + p.examData.p3.length === 0) {
           return showToast("Đề thi đang trống — hãy kiểm tra lại mã LaTeX.", "error");
         }
@@ -7603,64 +7902,141 @@ service cloud.firestore {
           if (parsedEnd <= parsedStart + 59000) {
             return showToast("Ngày & giờ đóng phòng phải sau giờ mở tối thiểu 1 phút.", "error");
           }
-          if (parsedEnd <= now) {
+          if (!editing && parsedEnd <= now) {
             return showToast("Ngày & giờ đóng phòng phải lớn hơn thời điểm hiện tại.", "error");
           }
           startAt = parsedStart;
           endAt = parsedEnd;
         }
 
-        const roomId = generateId("room");
-        const roomDoc = {
-          id: roomId,
-          code: state.draftRoomCode || generateRoomCode(),
-          name: state.draftRoomName || "Đề kiểm tra Toán",
-          password: state.draftRoomPass || "123",
-          durationMinutes: state.draftDuration,
-          scheduleMode: state.draftScheduleMode,
-          startAt,
-          endAt,
-          gradingMode: state.draftGradingMode,
-          p1Point: state.draftP1Point,
-          p3Point: state.draftP3Point,
-          requireScreenShare: Boolean(state.draftRequireScreenShare),
-          shuffleExam: Boolean(state.draftShuffleExam),
-          requireFullscreen: Boolean(state.draftRequireFullscreen),
-          maxViolations: state.draftMaxViolations,
-          maxAwaySeconds: state.draftMaxAwaySeconds,
-          broadcastMessage: null,
-          extraMinutesTotal: 0,
-          createdAt: now,
-          status: "open",
-          author: APP_AUTHOR,
-          examData: p.examData
-        };
+        const origLabel = pubBtn ? pubBtn.textContent : "";
+        if (pubBtn) { pubBtn.disabled = true; pubBtn.textContent = "Đang lưu..."; }
 
-        if (APP_MODE === "custom_firebase" && fb) {
-          try {
+        try {
+          const roomId = editing ? existingRoom.id : generateId("room");
+          const roomDoc = editing ? {
+            ...existingRoom,
+            code: state.draftRoomCode || existingRoom.code || generateRoomCode(),
+            name: state.draftRoomName || "Đề kiểm tra Toán",
+            password: state.draftRoomPass || "123",
+            durationMinutes: state.draftDuration,
+            scheduleMode: state.draftScheduleMode,
+            startAt,
+            endAt,
+            gradingMode: state.draftGradingMode,
+            p1Point: state.draftP1Point,
+            p3Point: state.draftP3Point,
+            requireScreenShare: Boolean(state.draftRequireScreenShare),
+            shuffleExam: Boolean(state.draftShuffleExam),
+            requireFullscreen: Boolean(state.draftRequireFullscreen),
+            maxViolations: state.draftMaxViolations,
+            maxAwaySeconds: state.draftMaxAwaySeconds,
+            status: endAt > now ? "open" : (existingRoom.status === "ended" ? "ended" : "open"),
+            updatedAt: now,
+            examData: p.examData
+          } : {
+            id: roomId,
+            code: state.draftRoomCode || generateRoomCode(),
+            name: state.draftRoomName || "Đề kiểm tra Toán",
+            password: state.draftRoomPass || "123",
+            durationMinutes: state.draftDuration,
+            scheduleMode: state.draftScheduleMode,
+            startAt,
+            endAt,
+            gradingMode: state.draftGradingMode,
+            p1Point: state.draftP1Point,
+            p3Point: state.draftP3Point,
+            requireScreenShare: Boolean(state.draftRequireScreenShare),
+            shuffleExam: Boolean(state.draftShuffleExam),
+            requireFullscreen: Boolean(state.draftRequireFullscreen),
+            maxViolations: state.draftMaxViolations,
+            maxAwaySeconds: state.draftMaxAwaySeconds,
+            broadcastMessage: null,
+            extraMinutesTotal: 0,
+            createdAt: now,
+            status: "open",
+            author: APP_AUTHOR,
+            examData: p.examData
+          };
+
+          if (APP_MODE === "custom_firebase" && fb) {
             const { fsMod, db } = fb;
             await fsMod.setDoc(fsMod.doc(db, "exam_rooms", roomId), stripUndefined(roomDoc));
-            await fsMod.setDoc(fsMod.doc(db, "exam_keys", roomId), { keyData: p.keyData, createdAt: now });
+            await fsMod.setDoc(fsMod.doc(db, "exam_keys", roomId), {
+              keyData: p.keyData,
+              sourceLatex: state.draftLatex,
+              ...(editing ? { updatedAt: now } : { createdAt: now })
+            });
             await saveRoomAssetsSplit(roomId, p.assets);
-          } catch (err) {
-            return showToast("Không lưu được lên Firebase: " + (err.message || err), "error");
+            if (editing && (roomDoc.status === "ended" || isRoomAnswerRevealed(roomDoc, now))) {
+              await fsMod.setDoc(fsMod.doc(db, "exam_reviews", roomId), { keyData: p.keyData, publishedAt: now });
+            }
           }
-        }
 
-        state.rooms.unshift(roomDoc);
-        state.keysMap[roomId] = p.keyData;
-        state.assetsMap[roomId] = p.assets;
-        state.monitorRoomId = roomId;
-        state.draftRoomCode = generateRoomCode();
-        playSound("success");
-        showToast(
-          state.draftScheduleMode === "scheduled"
-            ? `Đã lên lịch phòng ${roomDoc.code} (${formatScheduleWindowLabel(startAt, endAt)})!`
-            : `Đã tạo phòng ${roomDoc.code} thành công!`,
-          "success"
-        );
-        state.adminTab = "rooms";
-        renderAdminPanel();
+          // Dùng upsert theo ID thay cho unshift để tránh nhân đôi khi Firebase onSnapshot đã đẩy trước
+          upsertRoomInState(roomDoc);
+          state.keysMap[roomId] = p.keyData;
+          state.assetsMap[roomId] = p.assets;
+          state.sourceLatexMap[roomId] = state.draftLatex;
+          state.monitorRoomId = roomId;
+
+          let regradedCount = 0;
+          if (editing && state.draftEditRegrade) {
+            let targetSess = [];
+            if (APP_MODE === "custom_firebase" && fb) {
+              try {
+                const { fsMod, db } = fb;
+                const snap = await fsMod.getDocs(fsMod.query(
+                  fsMod.collection(db, "exam_sessions"),
+                  fsMod.where("roomId", "==", roomId)
+                ));
+                targetSess = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => s.status === "submitted");
+              } catch (_) {
+                targetSess = state.sessions.filter((s) => s.roomId === roomId && s.status === "submitted");
+              }
+            } else {
+              targetSess = state.sessions.filter((s) => s.roomId === roomId && s.status === "submitted");
+            }
+
+            for (const s of targetSess) {
+              const sc = gradeSession(roomDoc, s.answers, p.keyData);
+              s.score = sc;
+              const localRef = state.sessions.find((x) => x.id === s.id);
+              if (localRef) localRef.score = sc;
+              regradedCount++;
+              if (APP_MODE === "custom_firebase" && fb) {
+                try {
+                  await fb.fsMod.updateDoc(fb.fsMod.doc(fb.db, "exam_sessions", s.id), { score: sc });
+                } catch (_) {}
+              }
+            }
+          }
+
+          if (editing) {
+            cancelEditRoom(false);
+            playSound("success");
+            showToast(
+              `Đã lưu thay đổi phòng ${roomDoc.code}${regradedCount > 0 ? ` và chấm lại ${regradedCount} bài đã nộp` : ""}!`,
+              "success"
+            );
+          } else {
+            state.draftRoomCode = generateRoomCode();
+            state.draftLatexDirty = false;
+            playSound("success");
+            showToast(
+              state.draftScheduleMode === "scheduled"
+                ? `Đã lên lịch phòng ${roomDoc.code} (${formatScheduleWindowLabel(startAt, endAt)})!`
+                : `Đã tạo phòng ${roomDoc.code} thành công!`,
+              "success"
+            );
+          }
+          state.adminTab = "rooms";
+          renderAdminPanel();
+        } catch (err) {
+          showToast("Không lưu được lên Firebase: " + (err.message || err), "error");
+        } finally {
+          if (pubBtn) { pubBtn.disabled = false; pubBtn.textContent = origLabel; }
+        }
       });
 
       if (parsed) triggerMathJax(host);
@@ -7725,7 +8101,12 @@ service cloud.firestore {
       fontMenu?.addEventListener("click", (e) => e.stopPropagation());
 
       document.querySelectorAll(".font-choice").forEach((b) => {
-        b.addEventListener("click", () => { state.font = b.dataset.font; storage.set("font", state.font); applyPreferences(); });
+        b.addEventListener("click", () => {
+          state.font = b.dataset.font;
+          storage.set("font", state.font);
+          applyPreferences();
+          triggerMathJax();
+        });
       });
       document.querySelectorAll(".scale-choice").forEach((b) => {
         b.addEventListener("click", () => { state.scale = b.dataset.scale; storage.set("scale", state.scale); applyPreferences(); });
