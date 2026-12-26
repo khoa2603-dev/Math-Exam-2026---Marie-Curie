@@ -1067,6 +1067,320 @@
       background-color: var(--bg-hover);
     }
 
+    /* Giao diện khu vực Phòng thi tối giản trắng - xám (đồng bộ Dark Mode) */
+    .room-card {
+      background-color: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .room-card:hover {
+      transform: translateY(-2px);
+      border-color: #d4d4d8;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    html.dark .room-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-hairline);
+      box-shadow: var(--shadow-card);
+    }
+    html.dark .room-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .room-code-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.24rem 0.56rem;
+      border-radius: 0.5rem;
+      border: 1px solid #e4e4e7;
+      background-color: #f4f4f5;
+      color: #18181b;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .room-code-chip:hover {
+      background-color: #e4e4e7;
+      border-color: #d4d4d8;
+    }
+    html.dark .room-code-chip {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    html.dark .room-code-chip:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .room-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.34rem;
+      padding: 0.22rem 0.58rem;
+      border-radius: 9999px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .room-status-open {
+      background-color: #f1f6f2;
+      color: #3f6a48;
+      border-color: #d6e4d9;
+    }
+    .room-status-upcoming {
+      background-color: #f0f7ff;
+      color: #0369a1;
+      border-color: #cce3f8;
+    }
+    .room-status-closed {
+      background-color: #f4f4f5;
+      color: #71717a;
+      border-color: #e4e4e7;
+    }
+    html.dark .room-status-open {
+      background-color: rgba(69, 122, 76, 0.2);
+      color: #8ec497;
+      border-color: rgba(134, 201, 142, 0.3);
+    }
+    html.dark .room-status-upcoming {
+      background-color: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    html.dark .room-status-closed {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #a1a1aa;
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .room-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background-color: #ededef;
+      border: 1px solid #ededef;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    html.dark .room-meta-grid {
+      background-color: var(--border-hairline);
+      border-color: var(--border-hairline);
+    }
+    .room-meta-cell {
+      background-color: #fafafa;
+      padding: 0.5rem 0.7rem;
+      min-width: 0;
+    }
+    html.dark .room-meta-cell {
+      background-color: var(--bg-subtle);
+    }
+    .room-meta-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #71717a;
+      line-height: 1.2;
+    }
+    html.dark .room-meta-label {
+      color: var(--text-muted);
+    }
+    .room-meta-val {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #18181b;
+      margin-top: 0.14rem;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .room-meta-val {
+      color: var(--text-primary);
+    }
+
+    .room-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.16rem 0.48rem;
+      border-radius: 0.4rem;
+      border: 1px solid #e4e4e7;
+      background-color: #fafafa;
+      color: #52525b;
+      font-size: 0.68rem;
+      font-weight: 500;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    html.dark .room-tag {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+    }
+
+    .room-card-footer {
+      border-top: 1px solid #f0f0f2;
+    }
+    html.dark .room-card-footer {
+      border-top-color: var(--border-hairline);
+    }
+
+    .room-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.36rem;
+      padding: 0.46rem 0.82rem;
+      border-radius: 0.55rem;
+      background-color: var(--accent-solid);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 600;
+      line-height: 1.1;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .room-btn-primary:hover {
+      background-color: var(--accent-solid-hover);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    }
+    html.dark .room-btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    }
+    html.dark .room-btn-primary:hover {
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+    }
+
+    .room-btn-white {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      padding: 0.46rem 0.66rem;
+      border-radius: 0.55rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      color: #3f3f46;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.1;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .room-btn-white:hover {
+      background-color: #f4f4f5;
+      border-color: #d4d4d8;
+      color: #18181b;
+    }
+    html.dark .room-btn-white {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: #d4d4d8;
+    }
+    html.dark .room-btn-white:hover {
+      background-color: var(--bg-hover);
+      border-color: #52525b;
+      color: #ffffff;
+    }
+
+    .room-btn-ghost-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.3rem 0.52rem;
+      border-radius: 0.45rem;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #52525b;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .room-btn-ghost-sm:hover {
+      background-color: #f4f4f5;
+      color: #18181b;
+    }
+    html.dark .room-btn-ghost-sm {
+      color: #a1a1aa;
+    }
+    html.dark .room-btn-ghost-sm:hover {
+      background-color: rgba(255, 255, 255, 0.07);
+      color: #f4f4f5;
+    }
+
+    .room-btn-delete-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.3rem 0.52rem;
+      border-radius: 0.45rem;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #71717a;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .room-btn-delete-sm:hover {
+      background-color: #fbf2f2;
+      color: #b91c1c;
+    }
+    html.dark .room-btn-delete-sm {
+      color: #94a3b8;
+    }
+    html.dark .room-btn-delete-sm:hover {
+      background-color: rgba(220, 38, 38, 0.16);
+      color: #fca5a5;
+    }
+
+    .room-view-switch {
+      display: inline-flex;
+      padding: 3px;
+      gap: 2px;
+      border-radius: 0.65rem;
+      background-color: #f4f4f5;
+      border: 1px solid #e4e4e7;
+    }
+    html.dark .room-view-switch {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-hairline);
+    }
+    .room-view-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.34rem 0.6rem;
+      border-radius: 0.48rem;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: #71717a;
+      transition: all 0.14s ease;
+    }
+    .room-view-btn:hover {
+      color: #18181b;
+    }
+    .room-view-btn.active {
+      background-color: #ffffff;
+      color: #18181b;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    html.dark .room-view-btn {
+      color: var(--text-muted);
+    }
+    html.dark .room-view-btn:hover {
+      color: var(--text-primary);
+    }
+    html.dark .room-view-btn.active {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
     /* Ô nhập & Nút bấm */
     .n-input {
       background-color: var(--bg-card);
@@ -1751,6 +2065,11 @@
         video: '<path d="M18 7c0-1.103-.897-2-2-2H4c-1.103 0-2 .897-2 2v10c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-3.333L22 17V7l-4 3.333V7zm-1.998 10H4V7h12l.001 4.999L16 12l.001.001.001 4.999z"/>',
         "video-off": '<path d="M18 7c0-1.103-.897-2-2-2H9.414L11.414 7H16v4.586l2 2v-.253L22 17V7l-4 3.333V7zM3.707 2.293 2.293 3.707 4 5.414V17c0 1.103.897 2 2 2h10.586l3.707 3.707 1.414-1.414-18-18zM6 17V7.414L15.586 17H6z"/>',
         camera: '<path d="M12 8c-2.168 0-4 1.832-4 4s1.832 4 4 4 4-1.832 4-4-1.832-4-4-4zm0 6c-1.065 0-2-.935-2-2s.935-2 2-2 2 .935 2 2-.935 2-2 2z"/><path d="M20 5h-2.586l-2.707-2.707A.996.996 0 0 0 14 2h-4a.996.996 0 0 0-.707.293L6.586 5H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V7c0-1.103-.897-2-2-2zM4 18V7h3c.266 0 .52-.105.707-.293L10.414 4h3.172l2.707 2.707A.996.996 0 0 0 17 7h3l.002 11H4z"/>',
+        copy: '<path d="M20 2H10a2 2 0 0 0-2 2v4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM4 20V10h10v10H4zm16-6h-4v-4a2 2 0 0 0-2-2h-4V4h10v10z"/>',
+        trash: '<path d="M6 7H5v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7H6zm4 12H8v-9h2v9zm6 0h-2v-9h2v9zm.618-15L15 2H9L7.382 4H3v2h18V4z"/>',
+        grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
+        list: '<path d="M4 6h2v2H4zm0 5h2v2H4zm0 5h2v2H4zm4-10h12v2H8zm0 5h12v2H8zm0 5h12v2H8z"/>',
+        key: '<path d="M7 17a5.007 5.007 0 0 0 4.898-4H14v2h2v-2h2v3h2v-3h1v-2h-9.102A5.007 5.007 0 0 0 7 7c-2.757 0-5 2.243-5 5s2.243 5 5 5zm0-8c1.654 0 3 1.346 3 3s-1.346 3-3 3-3-1.346-3-3 1.346-3 3-3z"/>',
         plus: '<path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/>',
         "check-double": '<path d="m2.394 13.742 4.743 3.62 7.616-8.704-1.506-1.316-6.384 7.296-3.257-2.486zm19.359-5.084-1.506-1.316-6.369 7.279-.753-.602-1.25 1.562 2.247 1.798z"/>'
       };
@@ -5990,67 +6309,269 @@ service cloud.firestore {
       refreshPreview();
     }
 
-    function renderAdminRooms(host) {
-      if (!host) return;
-      host.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          ${state.rooms.map((r) => {
-            const stMeta = getRoomStatusBadgeMeta(r);
-            const sessCnt = state.sessions.filter((s) => s.roomId === r.id).length;
-            const totalQ = (r.examData?.p1?.length || 0) + (r.examData?.p2?.length || 0) + (r.examData?.p3?.length || 0);
-            const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
-            return `
-              <div class="n-card n-card-lift rounded-2xl p-5 flex flex-col justify-between gap-4">
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg n-subtle n-text">${escapeHtml(r.code)}</span>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="${stMeta.style}">${stMeta.label}</span>
-                  </div>
-                  <h3 class="font-bold text-sm sm:text-[15px] n-text">${escapeHtml(r.name)}</h3>
-                  <div class="text-xs n-text-2 space-y-1">
-                    <div>Mật khẩu: <strong class="font-mono">${escapeHtml(r.password)}</strong> • ${totalQ} câu • Làm bài: <strong>${r.durationMinutes || 90} phút</strong></div>
-                    ${r.startAt ? `<div>Mở: <strong class="n-text">${formatDateTimeShort(r.startAt)}</strong></div>` : ""}
-                    <div>Đóng: <strong class="n-text">${formatDateTimeShort(r.endAt)}</strong> • HS: <strong>${sessCnt}</strong></div>
-                    <div class="flex flex-wrap gap-1 pt-1">
-                      ${r.scheduleMode === "scheduled" ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">Hẹn lịch</span>` : ""}
-                      ${r.shuffleExam ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">Trộn đề</span>` : ""}
-                      ${r.requireFullscreen ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold n-subtle n-text-2">Toàn MH</span>` : ""}
-                      ${r.maxViolations > 0 ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--warning-soft); color: var(--warning);">Tự khóa ≥${r.maxViolations}</span>` : ""}
-                      ${r.requireScreenShare ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background: var(--success-soft); color: var(--success);">Ảnh bằng chứng</span>` : ""}
-                    </div>
-                  </div>
-                </div>
-                <div class="flex flex-wrap gap-1.5 pt-2 border-t n-border">
-                  <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="flex-1 min-w-[88px] py-2 rounded-xl text-xs font-semibold n-btn-primary">Giám sát</button>
-                  <button type="button" data-edit-room="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-semibold n-btn-ghost">Chỉnh sửa</button>
-                  <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-semibold n-btn-ghost">Lịch mở</button>
-                  <button type="button" data-open-qr="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost">QR</button>
-                  ${showEndBtn ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost">Công bố ĐA</button>` : ""}
-                  <button type="button" data-del-room="${escapeHtml(r.id)}" class="px-2.5 py-2 rounded-xl text-xs font-medium n-btn-ghost" style="color: var(--danger);">Xóa</button>
+    function getRoomNeutralStatusMeta(room, now = Date.now()) {
+      const code = getRoomScheduleState(room, now);
+      if (code === "open") {
+        return { code, label: "Đang mở", cls: "room-status-open", dot: "bg-emerald-500 dot-pulse" };
+      }
+      if (code === "upcoming") {
+        return { code, label: "Sắp mở", cls: "room-status-upcoming", dot: "bg-sky-500" };
+      }
+      return {
+        code,
+        label: code === "ended" ? "Đã kết thúc" : "Đã đóng",
+        cls: "room-status-closed",
+        dot: ""
+      };
+    }
+
+    function filterAdminRoomsList(rooms) {
+      const filter = state.roomsFilter || "all";
+      const kw = String(state.roomsSearch || "").trim().toLowerCase();
+      return (rooms || []).filter((r) => {
+        const st = getRoomScheduleState(r);
+        if (filter === "open" && st !== "open") return false;
+        if (filter === "upcoming" && st !== "upcoming") return false;
+        if (filter === "closed" && st !== "closed" && st !== "ended") return false;
+        if (kw && !`${r.name || ""} ${r.code || ""}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+    }
+
+    function buildRoomTagsHtml(r) {
+      const tags = [];
+      if (r.scheduleMode === "scheduled") tags.push(`<span class="room-tag">Hẹn lịch</span>`);
+      if (r.shuffleExam) tags.push(`<span class="room-tag">Trộn đề</span>`);
+      if (r.requireFullscreen) tags.push(`<span class="room-tag">Toàn MH</span>`);
+      if (r.maxViolations > 0) tags.push(`<span class="room-tag"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>Tự khóa ≥${Number(r.maxViolations)}</span></span>`);
+      if (r.requireScreenShare) tags.push(`<span class="room-tag"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span><span>Ảnh bằng chứng</span></span>`);
+      return tags.join("");
+    }
+
+    function buildRoomCardHtml(r) {
+      const stMeta = getRoomNeutralStatusMeta(r);
+      const sessCnt = state.sessions.filter((s) => s.roomId === r.id).length;
+      const p1Cnt = r.examData?.p1?.length || 0;
+      const p2Cnt = r.examData?.p2?.length || 0;
+      const p3Cnt = r.examData?.p3?.length || 0;
+      const totalQ = p1Cnt + p2Cnt + p3Cnt;
+      const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
+      const schedLabel = formatScheduleWindowLabel(r.startAt, r.endAt);
+      const tagsHtml = buildRoomTagsHtml(r);
+
+      return `
+        <article class="room-card rounded-2xl p-4 sm:p-5 flex flex-col h-full">
+          <!-- Đầu thẻ: Mã phòng sao chép nhanh + Trạng thái -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-copy-room-code="${escapeHtml(r.id)}" title="Nhấn để sao chép mã phòng" class="room-code-chip">
+              <span>${escapeHtml(r.code)}</span>
+              <span class="opacity-50">${bxIcon("copy", "w-3 h-3")}</span>
+            </button>
+            <span class="room-status-badge ${stMeta.cls}">
+              ${stMeta.dot ? `<span class="w-1.5 h-1.5 rounded-full ${stMeta.dot} shrink-0"></span>` : ""}
+              <span>${stMeta.label}</span>
+            </span>
+          </div>
+
+          <!-- Tên bài thi -->
+          <h3 class="mt-3 font-bold text-[15px] leading-snug n-text line-clamp-2 min-h-[2.6rem]" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</h3>
+
+          <!-- Lưới 4 thông số gọn gàng đồng đều -->
+          <div class="mt-3 room-meta-grid">
+            <button type="button" data-copy-room-pass="${escapeHtml(r.id)}" title="Nhấn để sao chép mật khẩu phòng" class="room-meta-cell text-left hover:bg-zinc-100 dark:hover:bg-white/5 transition cursor-pointer">
+              <div class="room-meta-label">Mật khẩu</div>
+              <div class="room-meta-val font-mono inline-flex items-center gap-1 max-w-full">
+                <span class="truncate">${escapeHtml(r.password)}</span>
+                <span class="opacity-40 shrink-0">${bxIcon("copy", "w-3 h-3")}</span>
+              </div>
+            </button>
+            <div class="room-meta-cell" title="Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}">
+              <div class="room-meta-label">Số câu</div>
+              <div class="room-meta-val">${totalQ} câu</div>
+            </div>
+            <div class="room-meta-cell">
+              <div class="room-meta-label">Thời lượng</div>
+              <div class="room-meta-val">${r.durationMinutes || 90} phút</div>
+            </div>
+            <div class="room-meta-cell">
+              <div class="room-meta-label">Thí sinh</div>
+              <div class="room-meta-val">${sessCnt} HS</div>
+            </div>
+          </div>
+
+          <!-- Lịch mở phòng & nhãn tùy chọn (tự giãn để đáy thẻ luôn thẳng hàng) -->
+          <div class="mt-3 flex-1 flex flex-col gap-2">
+            <div class="flex items-center gap-1.5 text-xs n-text-2 min-w-0">
+              <span class="opacity-65 shrink-0">${bxIcon("calendar", "w-3.5 h-3.5")}</span>
+              <span class="truncate font-medium" title="Mở: ${escapeHtml(formatDateTimeShort(r.startAt))} • Đóng: ${escapeHtml(formatDateTimeShort(r.endAt))}">${escapeHtml(schedLabel)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 min-h-[1.5rem]">${tagsHtml}</div>
+          </div>
+
+          <!-- Chân thẻ 2 hàng cố định (luôn thẳng hàng giữa các phòng đang mở & đã kết thúc) -->
+          <div class="mt-4 pt-3.5 room-card-footer space-y-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="room-btn-primary flex-1">
+                ${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span>
+              </button>
+              <button type="button" data-edit-room="${escapeHtml(r.id)}" class="room-btn-white">
+                ${bxIcon("edit", "w-3.5 h-3.5")}<span>Chỉnh sửa</span>
+              </button>
+              <button type="button" data-open-qr="${escapeHtml(r.id)}" title="Hiển thị mã QR & link phòng thi" class="room-btn-white">
+                ${bxIcon("qr", "w-3.5 h-3.5")}<span>QR</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-0.5 min-w-0">
+                <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-ghost-sm">
+                  ${bxIcon("time", "w-3.5 h-3.5")}<span>Lịch mở</span>
+                </button>
+                ${showEndBtn
+                  ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="room-btn-ghost-sm">${bxIcon("check-double", "w-3.5 h-3.5")}<span>Công bố ĐA</span></button>`
+                  : `<span class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium n-muted whitespace-nowrap">${bxIcon("book", "w-3.5 h-3.5")}<span>Đã mở ĐA</span></span>`}
+              </div>
+              <button type="button" data-del-room="${escapeHtml(r.id)}" title="Xóa phòng thi" class="room-btn-delete-sm shrink-0">
+                ${bxIcon("trash", "w-3.5 h-3.5")}<span>Xóa</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function buildRoomTableHtml(filtered) {
+      const rowsHtml = filtered.map((r) => {
+        const stMeta = getRoomNeutralStatusMeta(r);
+        const sessCnt = state.sessions.filter((s) => s.roomId === r.id).length;
+        const p1Cnt = r.examData?.p1?.length || 0;
+        const p2Cnt = r.examData?.p2?.length || 0;
+        const p3Cnt = r.examData?.p3?.length || 0;
+        const totalQ = p1Cnt + p2Cnt + p3Cnt;
+        const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
+        const tagsHtml = buildRoomTagsHtml(r);
+        const schedLabel = formatScheduleWindowLabel(r.startAt, r.endAt);
+
+        return `
+          <tr class="transition-colors duration-150">
+            <td class="py-3.5 px-4 min-w-[240px]">
+              <div class="space-y-1.5">
+                <div class="font-semibold text-sm n-text leading-snug">${escapeHtml(r.name)}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-copy-room-code="${escapeHtml(r.id)}" title="Sao chép mã phòng" class="room-code-chip !py-0.5 !px-2 !text-[11px]">
+                    <span>${escapeHtml(r.code)}</span>
+                    <span class="opacity-45">${bxIcon("copy", "w-3 h-3")}</span>
+                  </button>
+                  <button type="button" data-copy-room-pass="${escapeHtml(r.id)}" title="Sao chép mật khẩu phòng" class="room-tag font-mono hover:bg-zinc-200/70 dark:hover:bg-white/10 transition cursor-pointer">
+                    <span class="opacity-60">${bxIcon("key", "w-3 h-3")}</span>
+                    <span>${escapeHtml(r.password)}</span>
+                  </button>
+                  ${tagsHtml}
                 </div>
               </div>
-            `;
-          }).join("")}
-        </div>
-        ${state.rooms.length === 0 ? `<div class="n-card rounded-2xl p-10 text-center text-sm n-muted">Chưa có phòng thi nào. Hãy chuyển sang tab <strong>Tạo đề từ LaTeX</strong>.</div>` : ""}
-      `;
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="room-status-badge ${stMeta.cls}">
+                ${stMeta.dot ? `<span class="w-1.5 h-1.5 rounded-full ${stMeta.dot} shrink-0"></span>` : ""}
+                <span>${stMeta.label}</span>
+              </span>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <div class="text-xs font-semibold n-text" title="Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}">${totalQ} câu · ${r.durationMinutes || 90} phút</div>
+              <div class="text-[11px] n-text-2 mt-0.5 inline-flex items-center gap-1">
+                <span class="opacity-60">${bxIcon("calendar", "w-3 h-3")}</span>
+                <span>${escapeHtml(schedLabel)}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap font-mono text-sm font-bold n-text">${sessCnt}</td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="room-btn-primary !py-1.5 !px-3">${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span></button>
+                <button type="button" data-edit-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("edit", "w-3.5 h-3.5")}<span>Sửa</span></button>
+                <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("time", "w-3.5 h-3.5")}<span>Lịch</span></button>
+                <button type="button" data-open-qr="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("qr", "w-3.5 h-3.5")}<span>QR</span></button>
+                ${showEndBtn
+                  ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("check-double", "w-3.5 h-3.5")}<span>Công bố ĐA</span></button>`
+                  : ""}
+                <button type="button" data-del-room="${escapeHtml(r.id)}" title="Xóa phòng thi" class="room-btn-delete-sm !py-1.5 !px-2">${bxIcon("trash", "w-3.5 h-3.5")}</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
 
-      host.querySelectorAll("[data-open-monitor]").forEach((b) => b.addEventListener("click", () => {
+      return `
+        <div class="mon-table-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="mon-table-thead-row border-b text-[11px] font-bold uppercase tracking-wider">
+                  <th class="py-3 px-4">Phòng thi</th>
+                  <th class="py-3 px-3">Trạng thái</th>
+                  <th class="py-3 px-3">Cấu trúc &amp; Lịch mở</th>
+                  <th class="py-3 px-3">HS</th>
+                  <th class="py-3 px-4 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody class="mon-table-zebra divide-y">${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildAdminRoomsContentHtml(filtered) {
+      if (state.rooms.length === 0) {
+        return `
+          <div class="room-card rounded-2xl p-12 text-center flex flex-col items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl n-subtle border n-border flex items-center justify-center n-muted">${bxIcon("book", "w-6 h-6")}</div>
+            <div class="text-sm font-semibold n-text">Chưa có phòng thi nào</div>
+            <div class="text-xs n-muted max-w-xs">Bắt đầu tạo đề thi đầu tiên từ mã nguồn LaTeX để cấp mã phòng và mã QR cho học sinh.</div>
+            <button id="emptyCreateRoomBtn" type="button" class="mt-1 room-btn-primary !py-2 !px-4">${bxIcon("plus", "w-4 h-4")}<span>Tạo đề từ LaTeX</span></button>
+          </div>
+        `;
+      }
+      if (!filtered.length) {
+        return `
+          <div class="room-card rounded-2xl p-10 text-center flex flex-col items-center gap-2.5">
+            <div class="w-11 h-11 rounded-2xl n-subtle border n-border flex items-center justify-center n-muted">${bxIcon("search", "w-5 h-5")}</div>
+            <div class="text-sm font-semibold n-text">Không tìm thấy phòng thi phù hợp</div>
+            <div class="text-xs n-muted">Thử xóa từ khóa tìm kiếm hoặc chọn tab trạng thái khác.</div>
+            <button type="button" id="roomsResetFilterBtn" class="mt-1 room-btn-white">Xóa bộ lọc</button>
+          </div>
+        `;
+      }
+      if (state.roomsViewMode === "table") return buildRoomTableHtml(filtered);
+      return `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${filtered.map(buildRoomCardHtml).join("")}</div>`;
+    }
+
+    function bindAdminRoomEvents(scopeEl, rootHost) {
+      if (!scopeEl) return;
+      scopeEl.querySelectorAll("[data-copy-room-code]").forEach((b) => b.addEventListener("click", () => {
+        const r = state.rooms.find((x) => x.id === b.dataset.copyRoomCode);
+        if (!r) return;
+        showToast(copyTextSafe(r.code) ? `Đã sao chép mã phòng ${r.code}.` : "Không sao chép tự động được.", "success", 2000);
+      }));
+      scopeEl.querySelectorAll("[data-copy-room-pass]").forEach((b) => b.addEventListener("click", () => {
+        const r = state.rooms.find((x) => x.id === b.dataset.copyRoomPass);
+        if (!r) return;
+        showToast(copyTextSafe(r.password) ? `Đã sao chép mật khẩu phòng ${r.code}.` : "Không sao chép tự động được.", "success", 2000);
+      }));
+      scopeEl.querySelectorAll("[data-open-monitor]").forEach((b) => b.addEventListener("click", () => {
         state.monitorRoomId = b.dataset.openMonitor; state.adminTab = "monitor"; renderAdminPanel();
       }));
-      host.querySelectorAll("[data-edit-room]").forEach((b) => b.addEventListener("click", () => {
+      scopeEl.querySelectorAll("[data-edit-room]").forEach((b) => b.addEventListener("click", () => {
         startEditRoom(b.dataset.editRoom);
       }));
-      host.querySelectorAll("[data-edit-schedule]").forEach((b) => b.addEventListener("click", () => {
+      scopeEl.querySelectorAll("[data-edit-schedule]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.editSchedule); if (r) openEditScheduleModal(r);
       }));
-      host.querySelectorAll("[data-open-qr]").forEach((b) => b.addEventListener("click", () => {
+      scopeEl.querySelectorAll("[data-open-qr]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.openQr); if (r) openQrModal(r);
       }));
-      host.querySelectorAll("[data-end-room]").forEach((b) => b.addEventListener("click", () => {
+      scopeEl.querySelectorAll("[data-end-room]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.endRoom); if (r) endRoomAndPublishKey(r);
       }));
-      host.querySelectorAll("[data-del-room]").forEach((b) => b.addEventListener("click", () => {
+      scopeEl.querySelectorAll("[data-del-room]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.delRoom); if (!r) return;
         openModal({
           title: "Xóa phòng thi?",
@@ -6080,6 +6601,123 @@ service cloud.firestore {
           ]
         });
       }));
+      scopeEl.querySelector("#emptyCreateRoomBtn")?.addEventListener("click", () => {
+        if (state.editingRoomId) cancelEditRoom(false);
+        state.adminTab = "create";
+        renderAdminPanel();
+      });
+      scopeEl.querySelector("#roomsResetFilterBtn")?.addEventListener("click", () => {
+        state.roomsFilter = "all";
+        state.roomsSearch = "";
+        renderAdminRooms(rootHost);
+      });
+    }
+
+    function renderAdminRooms(host) {
+      if (!host) return;
+      if (!state.roomsFilter) state.roomsFilter = "all";
+      if (typeof state.roomsSearch !== "string") state.roomsSearch = "";
+      if (!state.roomsViewMode) state.roomsViewMode = storage.get("rooms_view_mode", "grid");
+
+      const wasSearchFocused = document.activeElement?.id === "roomsSearchInput";
+      const prevSel = wasSearchFocused ? document.activeElement.selectionStart : null;
+
+      const allCount = state.rooms.length;
+      const openCount = state.rooms.filter((r) => getRoomScheduleState(r) === "open").length;
+      const upcomingCount = state.rooms.filter((r) => getRoomScheduleState(r) === "upcoming").length;
+      const closedCount = state.rooms.filter((r) => {
+        const st = getRoomScheduleState(r);
+        return st === "closed" || st === "ended";
+      }).length;
+      const filtered = filterAdminRoomsList(state.rooms);
+
+      host.innerHTML = `
+        <div class="space-y-4">
+          <!-- Thanh lọc trạng thái, tìm kiếm, chuyển chế độ xem & tạo phòng -->
+          <div class="mon-table-card rounded-2xl px-3 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="mon-tab-strip">
+              ${[
+                ["all", "Tất cả", allCount, ""],
+                ["open", "Đang mở", openCount, openCount > 0 ? "mon-tab-count-ok" : ""],
+                ["upcoming", "Sắp mở", upcomingCount, ""],
+                ["closed", "Đã đóng", closedCount, ""]
+              ].map(([k, lbl, cnt, cntCls]) => `
+                <button type="button" data-rooms-filter="${k}" class="mon-tab ${state.roomsFilter === k ? "active" : ""}">
+                  <span>${lbl}</span>
+                  <span class="mon-tab-count ${cntCls}">${cnt}</span>
+                </button>
+              `).join("")}
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div class="relative flex-1 sm:w-56">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">${bxIcon("search", "w-4 h-4")}</span>
+                <input id="roomsSearchInput" type="text" value="${escapeHtml(state.roomsSearch)}" placeholder="Tìm tên hoặc mã phòng..." class="w-full pl-9 pr-3 py-1.5 rounded-xl text-xs sm:text-[13px] mon-table-search" />
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-start gap-2">
+                <div class="room-view-switch" title="Chuyển chế độ hiển thị">
+                  <button type="button" data-rooms-view="grid" class="room-view-btn ${state.roomsViewMode === "grid" ? "active" : ""}">${bxIcon("grid", "w-3.5 h-3.5")}<span>Thẻ</span></button>
+                  <button type="button" data-rooms-view="table" class="room-view-btn ${state.roomsViewMode === "table" ? "active" : ""}">${bxIcon("list", "w-3.5 h-3.5")}<span>Bảng</span></button>
+                </div>
+                <button id="roomsCreateBtn" type="button" class="room-btn-primary !py-2 !px-3.5">${bxIcon("plus", "w-3.5 h-3.5")}<span>Tạo đề mới</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div id="roomsContentHost">${buildAdminRoomsContentHtml(filtered)}</div>
+
+          ${allCount > 0 ? `
+            <div class="flex items-center justify-end px-1 text-[11px] font-mono n-muted" id="roomsVisibleInfo">
+              Hiển thị ${filtered.length} / ${allCount} phòng thi
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      const contentHost = document.getElementById("roomsContentHost");
+      bindAdminRoomEvents(contentHost, host);
+
+      host.querySelectorAll("[data-rooms-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.roomsFilter = btn.dataset.roomsFilter;
+          renderAdminRooms(host);
+        });
+      });
+
+      host.querySelectorAll("[data-rooms-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.roomsViewMode = btn.dataset.roomsView;
+          storage.set("rooms_view_mode", state.roomsViewMode);
+          renderAdminRooms(host);
+        });
+      });
+
+      document.getElementById("roomsCreateBtn")?.addEventListener("click", () => {
+        if (state.editingRoomId) cancelEditRoom(false);
+        state.adminTab = "create";
+        renderAdminPanel();
+      });
+
+      const searchInp = document.getElementById("roomsSearchInput");
+      searchInp?.addEventListener("input", (e) => {
+        state.roomsSearch = e.target.value;
+        const nextFiltered = filterAdminRoomsList(state.rooms);
+        const listEl = document.getElementById("roomsContentHost");
+        if (listEl) {
+          listEl.innerHTML = buildAdminRoomsContentHtml(nextFiltered);
+          bindAdminRoomEvents(listEl, host);
+        }
+        const infoEl = document.getElementById("roomsVisibleInfo");
+        if (infoEl) infoEl.textContent = `Hiển thị ${nextFiltered.length} / ${state.rooms.length} phòng thi`;
+      });
+
+      if (wasSearchFocused && searchInp) {
+        searchInp.focus();
+        if (prevSel !== null) {
+          try { searchInp.setSelectionRange(prevSel, prevSel); } catch (_) {}
+        }
+      }
     }
 
     async function ensureKeyLoadedForRoom(roomId) {
