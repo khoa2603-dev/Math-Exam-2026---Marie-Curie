@@ -6612,7 +6612,8 @@ service cloud.firestore {
     }
 
     function buildStudentPaperBodyHtml(room, s, keyData) {
-      const ed = room?.examData || { p1: [], p2: [], p3: [] };
+      // Dùng đúng bố cục trộn câu hỏi & đảo phương án cố định theo mã phiên giống màn hình học sinh
+      const layout = getExamLayoutForSession(room, s?.id);
       const ans = s?.answers || { p1: {}, p2: {}, p3: {} };
       const prog = computeExamProgress(room, ans);
       const score = s.score || (keyData ? gradeSession(room, ans, keyData) : null);
@@ -6633,7 +6634,7 @@ service cloud.firestore {
           ? `<span class="mon-badge mon-badge-danger">${bxIcon("lock", "w-3.5 h-3.5")}<span>Đang khóa</span></span>`
           : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500 dot-pulse"></span><span>Đang làm · Cập nhật trực tiếp</span></span>`;
 
-      const p1Html = (ed.p1 || []).map((q, i) => {
+      const p1Html = layout.p1.map(({ q, optOrder }, i) => {
         const stOpt = ans.p1?.[q.id];
         const isAnswered = stOpt !== undefined && stOpt !== null;
         const okOpt = keyData?.p1?.[q.id];
@@ -6641,18 +6642,24 @@ service cloud.firestore {
         const isRight = isAnswered && hasKey && stOpt === okOpt;
         if (!matchFilter(isAnswered, isRight)) return "";
 
+        // Ánh xạ chỉ số đáp án gốc sang đúng nhãn A/B/C/D đang hiển thị trên máy học sinh
+        const stDisplayIdx = isAnswered ? optOrder.indexOf(stOpt) : -1;
+        const okDisplayIdx = hasKey ? optOrder.indexOf(okOpt) : -1;
+        const stLabel = isAnswered ? (stDisplayIdx >= 0 ? "ABCD"[stDisplayIdx] : ("ABCD"[stOpt] || "?")) : "—";
+        const okLabel = hasKey ? (okDisplayIdx >= 0 ? "ABCD"[okDisplayIdx] : ("ABCD"[okOpt] || "?")) : "";
+
         const badge = !isAnswered
           ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold n-subtle n-muted">Chưa làm</span>`
           : hasKey
             ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: ${isRight ? "var(--success-soft)" : "var(--danger-soft)"}; color: ${isRight ? "var(--success)" : "var(--danger)"};">${isRight ? "Đúng" : "Sai"}</span>`
-            : `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">Đã chọn ${"ABCD"[stOpt] || "?"}</span>`;
+            : `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold" style="background: var(--accent-soft); color: var(--accent-deep);">Đã chọn ${stLabel}</span>`;
 
         if (compact) {
           return `
             <div class="p-2.5 rounded-xl border n-border n-card flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0">
                 <strong class="n-text shrink-0">Câu ${i + 1}</strong>
-                <span class="font-mono n-text-2">HS: <strong class="n-text">${isAnswered ? ("ABCD"[stOpt] || "?") : "—"}</strong>${hasKey ? ` · ĐA: <strong style="color: var(--success);">${"ABCD"[okOpt] || "?"}</strong>` : ""}</span>
+                <span class="font-mono n-text-2">HS: <strong class="n-text">${stLabel}</strong>${hasKey ? ` · ĐA: <strong style="color: var(--success);">${okLabel}</strong>` : ""}</span>
               </div>
               ${badge}
             </div>
@@ -6666,16 +6673,16 @@ service cloud.firestore {
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold n-text">Câu ${i + 1}</span>
               <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-mono n-text-2">HS: <strong class="n-text">${isAnswered ? ("ABCD"[stOpt] || "?") : "—"}</strong>${hasKey ? ` · ĐA: <strong style="color: var(--success);">${"ABCD"[okOpt] || "?"}</strong>` : ""}</span>
+                <span class="text-[11px] font-mono n-text-2">HS: <strong class="n-text">${stLabel}</strong>${hasKey ? ` · ĐA: <strong style="color: var(--success);">${okLabel}</strong>` : ""}</span>
                 ${badge}
               </div>
             </div>
             <div class="text-xs sm:text-sm q-scroll-box n-text leading-relaxed">${renderLatexHtml(q.stem)}</div>
             ${(q.figures || []).map((f) => renderFigureHtml(room.id, f)).join("")}
             <div class="${gridCls} text-xs">
-              ${(q.options || []).map((opt, oi) => {
-                const isChosen = stOpt === oi;
-                const isCorrectOpt = hasKey && okOpt === oi;
+              ${optOrder.map((origOi, displayOi) => {
+                const isChosen = stOpt === origOi;
+                const isCorrectOpt = hasKey && okOpt === origOi;
                 const optStyle = isCorrectOpt
                   ? "background: var(--success-soft); border-color: var(--success);"
                   : isChosen
@@ -6683,8 +6690,8 @@ service cloud.firestore {
                     : "border-color: var(--border-hairline);";
                 return `
                   <div class="review-option p-2 rounded-xl border flex items-start gap-2" style="${optStyle}">
-                    <strong class="font-mono shrink-0 mt-0.5">${"ABCD"[oi]}.</strong>
-                    <span class="option-scroll-content flex-1">${renderLatexHtml(opt)}</span>
+                    <strong class="font-mono shrink-0 mt-0.5">${"ABCD"[displayOi]}.</strong>
+                    <span class="option-scroll-content flex-1">${renderLatexHtml(q.options?.[origOi] || "")}</span>
                     ${isChosen ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0" style="background: var(--bg-card); color: var(--text-primary);">HS</span>` : ""}
                   </div>
                 `;
@@ -6694,7 +6701,7 @@ service cloud.firestore {
         `;
       }).join("");
 
-      const p2Html = (ed.p2 || []).map((q, i) => {
+      const p2Html = layout.p2.map(({ q }, i) => {
         const stArr = Array.isArray(ans.p2?.[q.id]) ? ans.p2[q.id] : [null, null, null, null];
         const isAnswered = stArr.some((v) => v === true || v === false);
         const okArr = Array.isArray(keyData?.p2?.[q.id]) ? keyData.p2[q.id] : null;
@@ -6755,7 +6762,7 @@ service cloud.firestore {
         `;
       }).join("");
 
-      const p3Html = (ed.p3 || []).map((q, i) => {
+      const p3Html = layout.p3.map(({ q }, i) => {
         const stVal = String(ans.p3?.[q.id] ?? "").trim();
         const isAnswered = stVal !== "";
         const okVal = keyData?.p3?.[q.id];
