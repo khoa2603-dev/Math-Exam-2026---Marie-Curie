@@ -1381,6 +1381,122 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
+    /* Giao diện hộp thoại Mã QR giản lược, sinh động & đa dạng kiểu dáng */
+    .qr-stage-card {
+      position: relative;
+      padding: 0.9rem;
+      border-radius: 1.55rem;
+      background: var(--qr-halo-bg, linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dbeafe 100%));
+      border: 1px solid var(--qr-halo-border, rgba(2, 132, 199, 0.22));
+      box-shadow: 0 12px 30px -12px var(--qr-halo-shadow, rgba(2, 132, 199, 0.32));
+      transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    html.dark .qr-stage-card {
+      background: var(--qr-halo-bg-dark, linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(12, 74, 110, 0.28) 100%));
+      border-color: var(--qr-halo-border-dark, rgba(56, 189, 248, 0.34));
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+    }
+    .qr-canvas-wrap {
+      width: 224px;
+      height: 224px;
+      border-radius: 1.1rem;
+      background-color: #ffffff;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+    }
+    @media (max-width: 380px) {
+      .qr-canvas-wrap {
+        width: 196px;
+        height: 196px;
+      }
+    }
+    @keyframes qrPopIn {
+      0% { transform: scale(0.94); opacity: 0.72; }
+      65% { transform: scale(1.015); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .qr-pop {
+      animation: qrPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .qr-style-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: 9999px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+    .qr-swatch {
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .qr-swatch:hover {
+      transform: scale(1.12);
+    }
+    .qr-swatch.active {
+      box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--qr-ring, #0284c7);
+      transform: scale(1.06);
+    }
+    .qr-shape-divider {
+      width: 1px;
+      height: 1.15rem;
+      background-color: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .qr-shape-btn {
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 0.55rem;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: all 0.14s ease;
+    }
+    .qr-shape-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-hover);
+    }
+    .qr-shape-btn.active {
+      background-color: var(--bg-card);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .qr-cred-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.68rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .qr-cred-chip:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .qr-info-btn-active {
+      background-color: var(--accent-soft) !important;
+      border-color: var(--accent) !important;
+      color: var(--accent-deep) !important;
+    }
+
     /* Ô nhập & Nút bấm */
     .n-input {
       background-color: var(--bg-card);
@@ -2600,7 +2716,7 @@
       const bodyEl = document.getElementById("appModalBody");
       const footEl = document.getElementById("appModalFooter");
       if (!modal || !panel || !titleEl || !bodyEl || !footEl) return;
-
+      panel.classList.remove("max-w-md");
       panel.classList.toggle("max-w-3xl", Boolean(wide));
       panel.classList.toggle("max-w-lg", !wide);
       titleEl.textContent = title;
@@ -2628,6 +2744,7 @@
 
     function closeModal() {
       state.viewingPaper = null;
+      document.getElementById("appModalPanel")?.classList.remove("max-w-md");
       document.getElementById("appModal")?.classList.add("hidden");
     }
 
@@ -6355,15 +6472,15 @@ service cloud.firestore {
       const p2Cnt = r.examData?.p2?.length || 0;
       const p3Cnt = r.examData?.p3?.length || 0;
       const totalQ = p1Cnt + p2Cnt + p3Cnt;
+      const qBreakdown = `Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}`;
+      const schedTxt = formatScheduleWindowLabel(r.startAt, r.endAt);
       const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
-      const schedLabel = formatScheduleWindowLabel(r.startAt, r.endAt);
       const tagsHtml = buildRoomTagsHtml(r);
 
       return `
         <article class="room-card rounded-2xl p-4 sm:p-5 flex flex-col h-full">
-          <!-- Đầu thẻ: Mã phòng sao chép nhanh + Trạng thái -->
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" data-copy-room-code="${escapeHtml(r.id)}" title="Nhấn để sao chép mã phòng" class="room-code-chip">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <button type="button" data-copy-code="${escapeHtml(r.code)}" title="Nhấn để sao chép mã phòng" class="room-code-chip">
               <span>${escapeHtml(r.code)}</span>
               <span class="opacity-50">${bxIcon("copy", "w-3 h-3")}</span>
             </button>
@@ -6373,132 +6490,62 @@ service cloud.firestore {
             </span>
           </div>
 
-          <!-- Tên bài thi -->
-          <h3 class="mt-3 font-bold text-[15px] leading-snug n-text line-clamp-2 min-h-[2.6rem]" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</h3>
+          <h3 class="font-bold text-[15px] leading-snug n-text line-clamp-2 min-h-[2.6rem] mb-3" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</h3>
 
-          <!-- Lưới 4 thông số gọn gàng đồng đều -->
-          <div class="mt-3 room-meta-grid">
-            <button type="button" data-copy-room-pass="${escapeHtml(r.id)}" title="Nhấn để sao chép mật khẩu phòng" class="room-meta-cell text-left hover:bg-zinc-100 dark:hover:bg-white/5 transition cursor-pointer">
+          <div class="room-meta-grid mb-3">
+            <div class="room-meta-cell">
               <div class="room-meta-label">Mật khẩu</div>
-              <div class="room-meta-val font-mono inline-flex items-center gap-1 max-w-full">
-                <span class="truncate">${escapeHtml(r.password)}</span>
-                <span class="opacity-40 shrink-0">${bxIcon("copy", "w-3 h-3")}</span>
-              </div>
-            </button>
-            <div class="room-meta-cell" title="Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}">
+              <button type="button" data-copy-pass="${escapeHtml(r.password || "")}" data-copy-room="${escapeHtml(r.code)}" title="Nhấn để sao chép mật khẩu"
+                class="room-meta-val font-mono inline-flex items-center gap-1 hover:underline max-w-full">
+                <span class="truncate">${escapeHtml(r.password || "—")}</span>
+                <span class="opacity-45 shrink-0">${bxIcon("copy", "w-3 h-3")}</span>
+              </button>
+            </div>
+            <div class="room-meta-cell" title="${escapeHtml(qBreakdown)}">
               <div class="room-meta-label">Số câu</div>
               <div class="room-meta-val">${totalQ} câu</div>
             </div>
             <div class="room-meta-cell">
               <div class="room-meta-label">Thời lượng</div>
-              <div class="room-meta-val">${r.durationMinutes || 90} phút</div>
+              <div class="room-meta-val">${Number(r.durationMinutes) || 90} phút</div>
             </div>
             <div class="room-meta-cell">
               <div class="room-meta-label">Thí sinh</div>
-              <div class="room-meta-val">${sessCnt} HS</div>
+              <div class="room-meta-val">${sessCnt} em</div>
             </div>
           </div>
 
-          <!-- Lịch mở phòng & nhãn tùy chọn (tự giãn để đáy thẻ luôn thẳng hàng) -->
-          <div class="mt-3 flex-1 flex flex-col gap-2">
-            <div class="flex items-center gap-1.5 text-xs n-text-2 min-w-0">
-              <span class="opacity-65 shrink-0">${bxIcon("calendar", "w-3.5 h-3.5")}</span>
-              <span class="truncate font-medium" title="Mở: ${escapeHtml(formatDateTimeShort(r.startAt))} • Đóng: ${escapeHtml(formatDateTimeShort(r.endAt))}">${escapeHtml(schedLabel)}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 min-h-[1.5rem]">${tagsHtml}</div>
+          <div class="flex items-center gap-1.5 text-xs n-text-2 mb-2.5 min-w-0" title="Khung giờ mở phòng">
+            <span class="opacity-60 shrink-0">${bxIcon("calendar", "w-3.5 h-3.5")}</span>
+            <span class="truncate">${escapeHtml(schedTxt)}</span>
           </div>
 
-          <!-- Chân thẻ 2 hàng cố định (luôn thẳng hàng giữa các phòng đang mở & đã kết thúc) -->
-          <div class="mt-4 pt-3.5 room-card-footer space-y-2">
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="room-btn-primary flex-1">
-                ${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span>
-              </button>
-              <button type="button" data-edit-room="${escapeHtml(r.id)}" class="room-btn-white">
-                ${bxIcon("edit", "w-3.5 h-3.5")}<span>Chỉnh sửa</span>
-              </button>
-              <button type="button" data-open-qr="${escapeHtml(r.id)}" title="Hiển thị mã QR & link phòng thi" class="room-btn-white">
-                ${bxIcon("qr", "w-3.5 h-3.5")}<span>QR</span>
-              </button>
+          <div class="flex flex-wrap items-center gap-1.5 min-h-[1.5rem] mb-4">
+            ${tagsHtml || `<span class="text-[11px] n-muted">Cấu hình mặc định</span>`}
+          </div>
+
+          <div class="room-card-footer mt-auto pt-3 space-y-2">
+            <div class="grid grid-cols-12 gap-1.5">
+              <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="col-span-5 room-btn-primary">${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span></button>
+              <button type="button" data-edit-room="${escapeHtml(r.id)}" class="col-span-4 room-btn-white">${bxIcon("edit", "w-3.5 h-3.5")}<span>Chỉnh sửa</span></button>
+              <button type="button" data-open-qr="${escapeHtml(r.id)}" class="col-span-3 room-btn-white">${bxIcon("qr", "w-3.5 h-3.5")}<span>QR</span></button>
             </div>
-            <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-0.5 min-w-0">
-                <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-ghost-sm">
-                  ${bxIcon("time", "w-3.5 h-3.5")}<span>Lịch mở</span>
-                </button>
+                <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-ghost-sm">${bxIcon("time", "w-3.5 h-3.5")}<span>Lịch mở</span></button>
                 ${showEndBtn
                   ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="room-btn-ghost-sm">${bxIcon("check-double", "w-3.5 h-3.5")}<span>Công bố ĐA</span></button>`
-                  : `<span class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium n-muted whitespace-nowrap">${bxIcon("book", "w-3.5 h-3.5")}<span>Đã mở ĐA</span></span>`}
+                  : `<span class="inline-flex items-center gap-1 px-2 py-1 text-[11px] n-muted whitespace-nowrap">${bxIcon("book", "w-3 h-3")}<span>Đã mở ĐA</span></span>`}
               </div>
-              <button type="button" data-del-room="${escapeHtml(r.id)}" title="Xóa phòng thi" class="room-btn-delete-sm shrink-0">
-                ${bxIcon("trash", "w-3.5 h-3.5")}<span>Xóa</span>
-              </button>
+              <button type="button" data-del-room="${escapeHtml(r.id)}" class="room-btn-delete-sm shrink-0">${bxIcon("trash", "w-3.5 h-3.5")}<span>Xóa</span></button>
             </div>
           </div>
         </article>
       `;
     }
 
-    function buildRoomTableHtml(filtered) {
-      const rowsHtml = filtered.map((r) => {
-        const stMeta = getRoomNeutralStatusMeta(r);
-        const sessCnt = state.sessions.filter((s) => s.roomId === r.id).length;
-        const p1Cnt = r.examData?.p1?.length || 0;
-        const p2Cnt = r.examData?.p2?.length || 0;
-        const p3Cnt = r.examData?.p3?.length || 0;
-        const totalQ = p1Cnt + p2Cnt + p3Cnt;
-        const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
-        const tagsHtml = buildRoomTagsHtml(r);
-        const schedLabel = formatScheduleWindowLabel(r.startAt, r.endAt);
-
-        return `
-          <tr class="transition-colors duration-150">
-            <td class="py-3.5 px-4 min-w-[240px]">
-              <div class="space-y-1.5">
-                <div class="font-semibold text-sm n-text leading-snug">${escapeHtml(r.name)}</div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" data-copy-room-code="${escapeHtml(r.id)}" title="Sao chép mã phòng" class="room-code-chip !py-0.5 !px-2 !text-[11px]">
-                    <span>${escapeHtml(r.code)}</span>
-                    <span class="opacity-45">${bxIcon("copy", "w-3 h-3")}</span>
-                  </button>
-                  <button type="button" data-copy-room-pass="${escapeHtml(r.id)}" title="Sao chép mật khẩu phòng" class="room-tag font-mono hover:bg-zinc-200/70 dark:hover:bg-white/10 transition cursor-pointer">
-                    <span class="opacity-60">${bxIcon("key", "w-3 h-3")}</span>
-                    <span>${escapeHtml(r.password)}</span>
-                  </button>
-                  ${tagsHtml}
-                </div>
-              </div>
-            </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">
-              <span class="room-status-badge ${stMeta.cls}">
-                ${stMeta.dot ? `<span class="w-1.5 h-1.5 rounded-full ${stMeta.dot} shrink-0"></span>` : ""}
-                <span>${stMeta.label}</span>
-              </span>
-            </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">
-              <div class="text-xs font-semibold n-text" title="Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}">${totalQ} câu · ${r.durationMinutes || 90} phút</div>
-              <div class="text-[11px] n-text-2 mt-0.5 inline-flex items-center gap-1">
-                <span class="opacity-60">${bxIcon("calendar", "w-3 h-3")}</span>
-                <span>${escapeHtml(schedLabel)}</span>
-              </div>
-            </td>
-            <td class="py-3.5 px-3 whitespace-nowrap font-mono text-sm font-bold n-text">${sessCnt}</td>
-            <td class="py-3.5 px-4 text-right">
-              <div class="flex flex-wrap items-center justify-end gap-1.5">
-                <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="room-btn-primary !py-1.5 !px-3">${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span></button>
-                <button type="button" data-edit-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("edit", "w-3.5 h-3.5")}<span>Sửa</span></button>
-                <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("time", "w-3.5 h-3.5")}<span>Lịch</span></button>
-                <button type="button" data-open-qr="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("qr", "w-3.5 h-3.5")}<span>QR</span></button>
-                ${showEndBtn
-                  ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5">${bxIcon("check-double", "w-3.5 h-3.5")}<span>Công bố ĐA</span></button>`
-                  : ""}
-                <button type="button" data-del-room="${escapeHtml(r.id)}" title="Xóa phòng thi" class="room-btn-delete-sm !py-1.5 !px-2">${bxIcon("trash", "w-3.5 h-3.5")}</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
-
+    function buildRoomsTableHtml(filtered) {
+      if (!filtered.length) return "";
       return `
         <div class="mon-table-card rounded-2xl overflow-hidden">
           <div class="overflow-x-auto">
@@ -6507,71 +6554,104 @@ service cloud.firestore {
                 <tr class="mon-table-thead-row border-b text-[11px] font-bold uppercase tracking-wider">
                   <th class="py-3 px-4">Phòng thi</th>
                   <th class="py-3 px-3">Trạng thái</th>
-                  <th class="py-3 px-3">Cấu trúc &amp; Lịch mở</th>
-                  <th class="py-3 px-3">HS</th>
+                  <th class="py-3 px-3">Mật khẩu</th>
+                  <th class="py-3 px-3">Thông số</th>
+                  <th class="py-3 px-3">Lịch mở</th>
                   <th class="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody class="mon-table-zebra divide-y">${rowsHtml}</tbody>
+              <tbody class="mon-table-zebra divide-y">
+                ${filtered.map((r) => {
+                  const stMeta = getRoomNeutralStatusMeta(r);
+                  const sessCnt = state.sessions.filter((s) => s.roomId === r.id).length;
+                  const p1Cnt = r.examData?.p1?.length || 0;
+                  const p2Cnt = r.examData?.p2?.length || 0;
+                  const p3Cnt = r.examData?.p3?.length || 0;
+                  const totalQ = p1Cnt + p2Cnt + p3Cnt;
+                  const showEndBtn = stMeta.code === "open" || stMeta.code === "upcoming";
+                  const tagsHtml = buildRoomTagsHtml(r);
+                  return `
+                    <tr class="transition-colors duration-150">
+                      <td class="py-3.5 px-4 min-w-[210px]">
+                        <div class="flex flex-col gap-1">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" data-copy-code="${escapeHtml(r.code)}" title="Sao chép mã phòng" class="room-code-chip !py-0.5 !px-2 !text-[11px]">
+                              <span>${escapeHtml(r.code)}</span>
+                              <span class="opacity-50">${bxIcon("copy", "w-3 h-3")}</span>
+                            </button>
+                            <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="font-semibold text-sm n-text hover:underline text-left">${escapeHtml(r.name)}</button>
+                          </div>
+                          ${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ""}
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-3 whitespace-nowrap">
+                        <span class="room-status-badge ${stMeta.cls}">
+                          ${stMeta.dot ? `<span class="w-1.5 h-1.5 rounded-full ${stMeta.dot} shrink-0"></span>` : ""}
+                          <span>${stMeta.label}</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-3 whitespace-nowrap">
+                        <button type="button" data-copy-pass="${escapeHtml(r.password || "")}" data-copy-room="${escapeHtml(r.code)}" title="Sao chép mật khẩu"
+                          class="inline-flex items-center gap-1 font-mono text-xs font-semibold n-text hover:underline">
+                          <span>${escapeHtml(r.password || "—")}</span>
+                          <span class="opacity-45">${bxIcon("copy", "w-3 h-3")}</span>
+                        </button>
+                      </td>
+                      <td class="py-3.5 px-3 whitespace-nowrap text-xs n-text-2" title="Phần I: ${p1Cnt} · Phần II: ${p2Cnt} · Phần III: ${p3Cnt}">
+                        <strong class="n-text">${totalQ}</strong> câu · <strong class="n-text">${Number(r.durationMinutes) || 90}p</strong> · <strong class="n-text">${sessCnt}</strong> HS
+                      </td>
+                      <td class="py-3.5 px-3 text-xs n-text-2 whitespace-nowrap">
+                        ${escapeHtml(formatScheduleWindowLabel(r.startAt, r.endAt))}
+                      </td>
+                      <td class="py-3.5 px-4 text-right">
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                          <button type="button" data-open-monitor="${escapeHtml(r.id)}" class="room-btn-primary !py-1.5 !px-2.5">${bxIcon("desktop", "w-3.5 h-3.5")}<span>Giám sát</span></button>
+                          <button type="button" data-edit-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5" title="Chỉnh sửa phòng">${bxIcon("edit", "w-3.5 h-3.5")}</button>
+                          <button type="button" data-open-qr="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5" title="Mã QR">${bxIcon("qr", "w-3.5 h-3.5")}</button>
+                          <button type="button" data-edit-schedule="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5" title="Lịch mở">${bxIcon("time", "w-3.5 h-3.5")}</button>
+                          ${showEndBtn ? `<button type="button" data-end-room="${escapeHtml(r.id)}" class="room-btn-white !py-1.5 !px-2.5" title="Kết thúc & Công bố ĐA">${bxIcon("check-double", "w-3.5 h-3.5")}</button>` : ""}
+                          <button type="button" data-del-room="${escapeHtml(r.id)}" class="room-btn-delete-sm !p-1.5" title="Xóa phòng">${bxIcon("trash", "w-3.5 h-3.5")}</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
             </table>
+          </div>
+          <div class="mon-table-footer px-4 py-2.5 border-t flex items-center justify-end text-xs">
+            <span class="font-mono text-[11px]">Hiển thị ${filtered.length} / ${state.rooms.length} phòng thi</span>
           </div>
         </div>
       `;
     }
 
-    function buildAdminRoomsContentHtml(filtered) {
-      if (state.rooms.length === 0) {
-        return `
-          <div class="room-card rounded-2xl p-12 text-center flex flex-col items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl n-subtle border n-border flex items-center justify-center n-muted">${bxIcon("book", "w-6 h-6")}</div>
-            <div class="text-sm font-semibold n-text">Chưa có phòng thi nào</div>
-            <div class="text-xs n-muted max-w-xs">Bắt đầu tạo đề thi đầu tiên từ mã nguồn LaTeX để cấp mã phòng và mã QR cho học sinh.</div>
-            <button id="emptyCreateRoomBtn" type="button" class="mt-1 room-btn-primary !py-2 !px-4">${bxIcon("plus", "w-4 h-4")}<span>Tạo đề từ LaTeX</span></button>
-          </div>
-        `;
-      }
-      if (!filtered.length) {
-        return `
-          <div class="room-card rounded-2xl p-10 text-center flex flex-col items-center gap-2.5">
-            <div class="w-11 h-11 rounded-2xl n-subtle border n-border flex items-center justify-center n-muted">${bxIcon("search", "w-5 h-5")}</div>
-            <div class="text-sm font-semibold n-text">Không tìm thấy phòng thi phù hợp</div>
-            <div class="text-xs n-muted">Thử xóa từ khóa tìm kiếm hoặc chọn tab trạng thái khác.</div>
-            <button type="button" id="roomsResetFilterBtn" class="mt-1 room-btn-white">Xóa bộ lọc</button>
-          </div>
-        `;
-      }
-      if (state.roomsViewMode === "table") return buildRoomTableHtml(filtered);
-      return `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${filtered.map(buildRoomCardHtml).join("")}</div>`;
-    }
-
-    function bindAdminRoomEvents(scopeEl, rootHost) {
-      if (!scopeEl) return;
-      scopeEl.querySelectorAll("[data-copy-room-code]").forEach((b) => b.addEventListener("click", () => {
-        const r = state.rooms.find((x) => x.id === b.dataset.copyRoomCode);
-        if (!r) return;
-        showToast(copyTextSafe(r.code) ? `Đã sao chép mã phòng ${r.code}.` : "Không sao chép tự động được.", "success", 2000);
+    function bindAdminRoomActions(host) {
+      host.querySelectorAll("[data-copy-code]").forEach((b) => b.addEventListener("click", () => {
+        const code = b.dataset.copyCode || "";
+        showToast(copyTextSafe(code) ? `Đã sao chép mã phòng ${code}.` : "Không sao chép tự động được.", "success", 2000);
       }));
-      scopeEl.querySelectorAll("[data-copy-room-pass]").forEach((b) => b.addEventListener("click", () => {
-        const r = state.rooms.find((x) => x.id === b.dataset.copyRoomPass);
-        if (!r) return;
-        showToast(copyTextSafe(r.password) ? `Đã sao chép mật khẩu phòng ${r.code}.` : "Không sao chép tự động được.", "success", 2000);
+      host.querySelectorAll("[data-copy-pass]").forEach((b) => b.addEventListener("click", () => {
+        const pass = b.dataset.copyPass || "";
+        const code = b.dataset.copyRoom || "";
+        showToast(copyTextSafe(pass) ? `Đã sao chép mật khẩu phòng ${code}.` : "Không sao chép tự động được.", "success", 2000);
       }));
-      scopeEl.querySelectorAll("[data-open-monitor]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-open-monitor]").forEach((b) => b.addEventListener("click", () => {
         state.monitorRoomId = b.dataset.openMonitor; state.adminTab = "monitor"; renderAdminPanel();
       }));
-      scopeEl.querySelectorAll("[data-edit-room]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-edit-room]").forEach((b) => b.addEventListener("click", () => {
         startEditRoom(b.dataset.editRoom);
       }));
-      scopeEl.querySelectorAll("[data-edit-schedule]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-edit-schedule]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.editSchedule); if (r) openEditScheduleModal(r);
       }));
-      scopeEl.querySelectorAll("[data-open-qr]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-open-qr]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.openQr); if (r) openQrModal(r);
       }));
-      scopeEl.querySelectorAll("[data-end-room]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-end-room]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.endRoom); if (r) endRoomAndPublishKey(r);
       }));
-      scopeEl.querySelectorAll("[data-del-room]").forEach((b) => b.addEventListener("click", () => {
+      host.querySelectorAll("[data-del-room]").forEach((b) => b.addEventListener("click", () => {
         const r = state.rooms.find((x) => x.id === b.dataset.delRoom); if (!r) return;
         openModal({
           title: "Xóa phòng thi?",
@@ -6601,123 +6681,95 @@ service cloud.firestore {
           ]
         });
       }));
-      scopeEl.querySelector("#emptyCreateRoomBtn")?.addEventListener("click", () => {
-        if (state.editingRoomId) cancelEditRoom(false);
-        state.adminTab = "create";
-        renderAdminPanel();
-      });
-      scopeEl.querySelector("#roomsResetFilterBtn")?.addEventListener("click", () => {
-        state.roomsFilter = "all";
-        state.roomsSearch = "";
-        renderAdminRooms(rootHost);
-      });
     }
 
-    function renderAdminRooms(host) {
+    function renderAdminRooms(host, onlyRefreshList = false) {
       if (!host) return;
       if (!state.roomsFilter) state.roomsFilter = "all";
-      if (typeof state.roomsSearch !== "string") state.roomsSearch = "";
-      if (!state.roomsViewMode) state.roomsViewMode = storage.get("rooms_view_mode", "grid");
+      if (state.roomsSearch === undefined) state.roomsSearch = "";
+      if (!state.roomsView) state.roomsView = storage.get("rooms_view", "grid") === "table" ? "table" : "grid";
 
-      const wasSearchFocused = document.activeElement?.id === "roomsSearchInput";
-      const prevSel = wasSearchFocused ? document.activeElement.selectionStart : null;
-
-      const allCount = state.rooms.length;
-      const openCount = state.rooms.filter((r) => getRoomScheduleState(r) === "open").length;
-      const upcomingCount = state.rooms.filter((r) => getRoomScheduleState(r) === "upcoming").length;
-      const closedCount = state.rooms.filter((r) => {
+      const allRooms = state.rooms || [];
+      const openCnt = allRooms.filter((r) => getRoomScheduleState(r) === "open").length;
+      const upCnt = allRooms.filter((r) => getRoomScheduleState(r) === "upcoming").length;
+      const closedCnt = allRooms.filter((r) => {
         const st = getRoomScheduleState(r);
         return st === "closed" || st === "ended";
       }).length;
-      const filtered = filterAdminRoomsList(state.rooms);
+      const filtered = filterAdminRoomsList(allRooms);
+
+      const listHtml = !filtered.length
+        ? `<div class="room-card rounded-2xl p-10 text-center space-y-2">
+            <div class="text-sm font-semibold n-text">${allRooms.length === 0 ? "Chưa có phòng thi nào" : "Không tìm thấy phòng phù hợp"}</div>
+            <div class="text-xs n-muted">${allRooms.length === 0 ? "Nhấn <strong>Tạo đề mới</strong> để bắt đầu tạo phòng thi từ LaTeX." : "Thử đổi bộ lọc trạng thái hoặc xóa từ khóa tìm kiếm."}</div>
+          </div>`
+        : state.roomsView === "table"
+          ? buildRoomsTableHtml(filtered)
+          : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${filtered.map(buildRoomCardHtml).join("")}</div>`;
+
+      if (onlyRefreshList && document.getElementById("roomsListHost")) {
+        const lh = document.getElementById("roomsListHost");
+        lh.innerHTML = listHtml;
+        bindAdminRoomActions(lh);
+        return;
+      }
 
       host.innerHTML = `
         <div class="space-y-4">
-          <!-- Thanh lọc trạng thái, tìm kiếm, chuyển chế độ xem & tạo phòng -->
-          <div class="mon-table-card rounded-2xl px-3 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="mon-table-card rounded-2xl p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             <div class="mon-tab-strip">
               ${[
-                ["all", "Tất cả", allCount, ""],
-                ["open", "Đang mở", openCount, openCount > 0 ? "mon-tab-count-ok" : ""],
-                ["upcoming", "Sắp mở", upcomingCount, ""],
-                ["closed", "Đã đóng", closedCount, ""]
+                ["all", "Tất cả", allRooms.length, ""],
+                ["open", "Đang mở", openCnt, openCnt > 0 ? "mon-tab-count-ok" : ""],
+                ["upcoming", "Sắp mở", upCnt, ""],
+                ["closed", "Đã đóng", closedCnt, ""]
               ].map(([k, lbl, cnt, cntCls]) => `
-                <button type="button" data-rooms-filter="${k}" class="mon-tab ${state.roomsFilter === k ? "active" : ""}">
+                <button type="button" data-room-filter="${k}" class="mon-tab ${state.roomsFilter === k ? "active" : ""}">
                   <span>${lbl}</span>
                   <span class="mon-tab-count ${cntCls}">${cnt}</span>
                 </button>
               `).join("")}
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-              <div class="relative flex-1 sm:w-56">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 sm:flex-initial sm:w-60">
                 <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">${bxIcon("search", "w-4 h-4")}</span>
                 <input id="roomsSearchInput" type="text" value="${escapeHtml(state.roomsSearch)}" placeholder="Tìm tên hoặc mã phòng..." class="w-full pl-9 pr-3 py-1.5 rounded-xl text-xs sm:text-[13px] mon-table-search" />
               </div>
 
-              <div class="flex items-center justify-between sm:justify-start gap-2">
-                <div class="room-view-switch" title="Chuyển chế độ hiển thị">
-                  <button type="button" data-rooms-view="grid" class="room-view-btn ${state.roomsViewMode === "grid" ? "active" : ""}">${bxIcon("grid", "w-3.5 h-3.5")}<span>Thẻ</span></button>
-                  <button type="button" data-rooms-view="table" class="room-view-btn ${state.roomsViewMode === "table" ? "active" : ""}">${bxIcon("list", "w-3.5 h-3.5")}<span>Bảng</span></button>
-                </div>
-                <button id="roomsCreateBtn" type="button" class="room-btn-primary !py-2 !px-3.5">${bxIcon("plus", "w-3.5 h-3.5")}<span>Tạo đề mới</span></button>
+              <div class="room-view-switch" role="group" aria-label="Chế độ hiển thị">
+                <button type="button" data-rooms-view="grid" class="room-view-btn ${state.roomsView === "grid" ? "active" : ""}" title="Xem dạng thẻ">${bxIcon("grid", "w-3.5 h-3.5")}<span class="hidden sm:inline">Thẻ</span></button>
+                <button type="button" data-rooms-view="table" class="room-view-btn ${state.roomsView === "table" ? "active" : ""}" title="Xem dạng bảng">${bxIcon("list", "w-3.5 h-3.5")}<span class="hidden sm:inline">Bảng</span></button>
               </div>
+
+              <button id="roomsCreateNewBtn" type="button" class="room-btn-primary !py-2 !px-3.5">${bxIcon("plus", "w-3.5 h-3.5")}<span>Tạo đề mới</span></button>
             </div>
           </div>
 
-          <div id="roomsContentHost">${buildAdminRoomsContentHtml(filtered)}</div>
-
-          ${allCount > 0 ? `
-            <div class="flex items-center justify-end px-1 text-[11px] font-mono n-muted" id="roomsVisibleInfo">
-              Hiển thị ${filtered.length} / ${allCount} phòng thi
-            </div>
-          ` : ""}
+          <div id="roomsListHost">${listHtml}</div>
         </div>
       `;
 
-      const contentHost = document.getElementById("roomsContentHost");
-      bindAdminRoomEvents(contentHost, host);
-
-      host.querySelectorAll("[data-rooms-filter]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.roomsFilter = btn.dataset.roomsFilter;
-          renderAdminRooms(host);
-        });
+      host.querySelectorAll("[data-room-filter]").forEach((btn) => btn.addEventListener("click", () => {
+        state.roomsFilter = btn.dataset.roomFilter;
+        renderAdminRooms(host, false);
+      }));
+      document.getElementById("roomsSearchInput")?.addEventListener("input", (e) => {
+        state.roomsSearch = e.target.value;
+        renderAdminRooms(host, true);
       });
-
-      host.querySelectorAll("[data-rooms-view]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.roomsViewMode = btn.dataset.roomsView;
-          storage.set("rooms_view_mode", state.roomsViewMode);
-          renderAdminRooms(host);
-        });
-      });
-
-      document.getElementById("roomsCreateBtn")?.addEventListener("click", () => {
+      host.querySelectorAll("[data-rooms-view]").forEach((btn) => btn.addEventListener("click", () => {
+        state.roomsView = btn.dataset.roomsView;
+        storage.set("rooms_view", state.roomsView);
+        renderAdminRooms(host, false);
+      }));
+      document.getElementById("roomsCreateNewBtn")?.addEventListener("click", () => {
         if (state.editingRoomId) cancelEditRoom(false);
         state.adminTab = "create";
         renderAdminPanel();
       });
 
-      const searchInp = document.getElementById("roomsSearchInput");
-      searchInp?.addEventListener("input", (e) => {
-        state.roomsSearch = e.target.value;
-        const nextFiltered = filterAdminRoomsList(state.rooms);
-        const listEl = document.getElementById("roomsContentHost");
-        if (listEl) {
-          listEl.innerHTML = buildAdminRoomsContentHtml(nextFiltered);
-          bindAdminRoomEvents(listEl, host);
-        }
-        const infoEl = document.getElementById("roomsVisibleInfo");
-        if (infoEl) infoEl.textContent = `Hiển thị ${nextFiltered.length} / ${state.rooms.length} phòng thi`;
-      });
-
-      if (wasSearchFocused && searchInp) {
-        searchInp.focus();
-        if (prevSel !== null) {
-          try { searchInp.setSelectionRange(prevSel, prevSel); } catch (_) {}
-        }
-      }
+      bindAdminRoomActions(document.getElementById("roomsListHost") || host);
     }
 
     async function ensureKeyLoadedForRoom(roomId) {
@@ -6892,7 +6944,6 @@ service cloud.firestore {
               if (APP_MODE === "custom_firebase" && fb) {
                 try {
                   const { fsMod, db } = fb;
-                  // Xóa sourceLatex cũ để lần sau bấm Chỉnh sửa sẽ dựng lại đúng theo đáp án vừa sửa nhanh
                   await fsMod.setDoc(fsMod.doc(db, "exam_keys", room.id), { keyData: newKey, sourceLatex: null, updatedAt: Date.now() }, { merge: true });
                   if (room.status === "ended") {
                     await fsMod.setDoc(fsMod.doc(db, "exam_reviews", room.id), { keyData: newKey, publishedAt: Date.now() });
@@ -6921,40 +6972,609 @@ service cloud.firestore {
       });
     }
 
+    /* --- Bộ thiết kế & kết xuất Mã QR sinh động (Canvas độ nét cao + giữ chuẩn quét) --- */
+    const QR_THEMES = {
+      ocean: {
+        label: "Xanh biển",
+        colors: ["#0369a1", "#0284c7", "#0c4a6e"],
+        ring: "#0284c7",
+        haloBg: "linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dbeafe 100%)",
+        haloBorder: "rgba(2, 132, 199, 0.24)",
+        haloShadow: "rgba(2, 132, 199, 0.34)",
+        haloBgDark: "linear-gradient(135deg, rgba(14, 165, 233, 0.24) 0%, rgba(12, 74, 110, 0.32) 100%)",
+        haloBorderDark: "rgba(56, 189, 248, 0.36)",
+        posterBg: ["#e0f2fe", "#f8fbff"],
+        pillBg: "#e0f2fe"
+      },
+      aurora: {
+        label: "Cực quang",
+        colors: ["#4f46e5", "#7c3aed", "#be185d"],
+        ring: "#7c3aed",
+        haloBg: "linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 52%, #fce7f3 100%)",
+        haloBorder: "rgba(124, 58, 237, 0.24)",
+        haloShadow: "rgba(124, 58, 237, 0.32)",
+        haloBgDark: "linear-gradient(135deg, rgba(99, 102, 241, 0.26) 0%, rgba(190, 24, 93, 0.24) 100%)",
+        haloBorderDark: "rgba(167, 139, 250, 0.38)",
+        posterBg: ["#ede9fe", "#fdf2f8"],
+        pillBg: "#f3e8ff"
+      },
+      sunset: {
+        label: "Hoàng hôn",
+        colors: ["#ea580c", "#db2777", "#7e22ce"],
+        ring: "#db2777",
+        haloBg: "linear-gradient(135deg, #ffedd5 0%, #fce7f3 54%, #f3e8ff 100%)",
+        haloBorder: "rgba(219, 39, 119, 0.24)",
+        haloShadow: "rgba(234, 88, 12, 0.28)",
+        haloBgDark: "linear-gradient(135deg, rgba(234, 88, 12, 0.24) 0%, rgba(219, 39, 119, 0.24) 100%)",
+        haloBorderDark: "rgba(244, 114, 182, 0.38)",
+        posterBg: ["#fff7ed", "#fdf2f8"],
+        pillBg: "#ffedd5"
+      },
+      emerald: {
+        label: "Ngọc lục",
+        colors: ["#047857", "#0d9488", "#0f766e"],
+        ring: "#0d9488",
+        haloBg: "linear-gradient(135deg, #d1fae5 0%, #ccfbf1 54%, #ecfeff 100%)",
+        haloBorder: "rgba(13, 148, 136, 0.24)",
+        haloShadow: "rgba(5, 150, 105, 0.28)",
+        haloBgDark: "linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(13, 148, 136, 0.28) 100%)",
+        haloBorderDark: "rgba(52, 211, 153, 0.36)",
+        posterBg: ["#ecfdf5", "#f0fdfa"],
+        pillBg: "#d1fae5"
+      },
+      mono: {
+        label: "Tối giản",
+        colors: ["#18181b", "#3f3f46", "#09090b"],
+        ring: "#27272a",
+        haloBg: "linear-gradient(135deg, #f4f4f5 0%, #fafafa 50%, #e4e4e7 100%)",
+        haloBorder: "rgba(63, 63, 70, 0.2)",
+        haloShadow: "rgba(24, 24, 27, 0.2)",
+        haloBgDark: "linear-gradient(135deg, rgba(113, 113, 122, 0.24) 0%, rgba(39, 39, 42, 0.36) 100%)",
+        haloBorderDark: "rgba(161, 161, 170, 0.32)",
+        posterBg: ["#f4f4f5", "#ffffff"],
+        pillBg: "#f4f4f5"
+      }
+    };
+
+    const QR_SHAPES = [
+      { id: "rounded", label: "Bo tròn", icon: '<rect x="3" y="3" width="7" height="7" rx="2.2"/><rect x="14" y="3" width="7" height="7" rx="2.2"/><rect x="3" y="14" width="7" height="7" rx="2.2"/><rect x="14" y="14" width="7" height="7" rx="2.2"/>' },
+      { id: "dots", label: "Chấm bi", icon: '<circle cx="6.5" cy="6.5" r="3.4"/><circle cx="17.5" cy="6.5" r="3.4"/><circle cx="6.5" cy="17.5" r="3.4"/><circle cx="17.5" cy="17.5" r="3.4"/>' },
+      { id: "fluid", label: "Mềm mại", icon: '<path d="M3 6.5A3.5 3.5 0 0 1 6.5 3H14a3.5 3.5 0 0 1 0 7h-4v4a3.5 3.5 0 0 1-7 0V6.5z"/><circle cx="17.5" cy="17.5" r="3.4"/>' }
+    ];
+
+    function qrRoundedRectPath(ctx, x, y, w, h, tl, tr, br, bl) {
+      const clamp = (v) => Math.max(0, Math.min(v, w / 2, h / 2));
+      const rtl = clamp(tl), rtr = clamp(tr), rbr = clamp(br), rbl = clamp(bl);
+      ctx.beginPath();
+      ctx.moveTo(x + rtl, y);
+      ctx.lineTo(x + w - rtr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rtr);
+      ctx.lineTo(x + w, y + h - rbr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rbr, y + h);
+      ctx.lineTo(x + rbl, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rbl);
+      ctx.lineTo(x, y + rtl);
+      ctx.quadraticCurveTo(x, y, x + rtl, y);
+      ctx.closePath();
+    }
+
+    // Trích xuất ma trận boolean từ QRCode.js có sẵn để vẽ lại sắc nét trên Canvas
+    function extractQrMatrixFromLib(text) {
+      if (typeof window.QRCode !== "function") return null;
+      const levels = [];
+      if (window.QRCode.CorrectLevel) {
+        if (String(text).length > 60) {
+          levels.push(window.QRCode.CorrectLevel.Q, window.QRCode.CorrectLevel.M);
+        } else {
+          levels.push(window.QRCode.CorrectLevel.H, window.QRCode.CorrectLevel.Q, window.QRCode.CorrectLevel.M);
+        }
+      } else {
+        levels.push(undefined);
+      }
+
+      for (const lvl of levels) {
+        const tmp = document.createElement("div");
+        tmp.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:128px;height:128px;visibility:hidden;pointer-events:none;";
+        document.body.appendChild(tmp);
+        try {
+          const opts = { text, width: 128, height: 128, colorDark: "#000000", colorLight: "#ffffff" };
+          if (lvl !== undefined) opts.correctLevel = lvl;
+          const inst = new window.QRCode(tmp, opts);
+          const model = inst?._oQRCode;
+          if (model && typeof model.getModuleCount === "function" && typeof model.isDark === "function") {
+            const count = model.getModuleCount();
+            const matrix = [];
+            for (let r = 0; r < count; r++) {
+              const row = [];
+              for (let c = 0; c < count; c++) row.push(Boolean(model.isDark(r, c)));
+              matrix.push(row);
+            }
+            return matrix;
+          }
+        } catch (_) {
+          // Thử tiếp mức sửa lỗi thấp hơn nếu chuỗi URL quá dài
+        } finally {
+          tmp.remove();
+        }
+      }
+      return null;
+    }
+
+    function drawQrFinderEye(ctx, ex, ey, cell, shape, cornerPos, grad) {
+      const outer = 7 * cell;
+      const mid = 5 * cell;
+      const inner = 3 * cell;
+      let oRadii, mRadii, iRadii;
+
+      if (shape === "dots") {
+        oRadii = [outer * 0.44, outer * 0.44, outer * 0.44, outer * 0.44];
+        mRadii = [mid * 0.44, mid * 0.44, mid * 0.44, mid * 0.44];
+        iRadii = [inner * 0.5, inner * 0.5, inner * 0.5, inner * 0.5];
+      } else if (shape === "fluid") {
+        const mapCorner = (size) => {
+          const soft = size * 0.46;
+          const sharp = size * 0.14;
+          if (cornerPos === "tl") return [soft, soft, sharp, soft];
+          if (cornerPos === "tr") return [soft, soft, soft, sharp];
+          return [soft, sharp, soft, soft];
+        };
+        oRadii = mapCorner(outer);
+        mRadii = mapCorner(mid);
+        iRadii = mapCorner(inner);
+      } else {
+        oRadii = [outer * 0.28, outer * 0.28, outer * 0.28, outer * 0.28];
+        mRadii = [mid * 0.26, mid * 0.26, mid * 0.26, mid * 0.26];
+        iRadii = [inner * 0.3, inner * 0.3, inner * 0.3, inner * 0.3];
+      }
+
+      ctx.fillStyle = grad;
+      qrRoundedRectPath(ctx, ex, ey, outer, outer, ...oRadii);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      qrRoundedRectPath(ctx, ex + cell, ey + cell, mid, mid, ...mRadii);
+      ctx.fill();
+
+      ctx.fillStyle = grad;
+      qrRoundedRectPath(ctx, ex + 2 * cell, ey + 2 * cell, inner, inner, ...iRadii);
+      ctx.fill();
+    }
+
+    function drawStylizedQrCanvas(canvas, matrix, theme, shape, sizePx = 672) {
+      canvas.width = sizePx;
+      canvas.height = sizePx;
+      const ctx = canvas.getContext("2d");
+      const n = matrix.length;
+      const quietModules = 2.6;
+      const cell = sizePx / (n + quietModules * 2);
+      const origin = quietModules * cell;
+      const center = sizePx / 2;
+
+      // Giữ vùng trắng an toàn quanh tâm ≤ 16.5% chiều rộng mã để bảo toàn khả năng quét nhanh
+      const badgeSize = n * cell * 0.165;
+      const clearHalf = badgeSize / 2 + cell * 0.42;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sizePx, sizePx);
+
+      const grad = ctx.createLinearGradient(0, 0, sizePx, sizePx);
+      grad.addColorStop(0, theme.colors[0]);
+      grad.addColorStop(0.52, theme.colors[1]);
+      grad.addColorStop(1, theme.colors[2]);
+
+      const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+      const isCenterCleared = (r, c) => {
+        const mx = origin + (c + 0.5) * cell;
+        const my = origin + (r + 0.5) * cell;
+        return Math.abs(mx - center) < clearHalf && Math.abs(my - center) < clearHalf;
+      };
+      const isFluidSolid = (rr, cc) => {
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) return false;
+        if (isFinder(rr, cc) || isCenterCleared(rr, cc)) return false;
+        return Boolean(matrix[rr][cc]);
+      };
+
+      ctx.fillStyle = grad;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!matrix[r][c] || isFinder(r, c) || isCenterCleared(r, c)) continue;
+          const x = origin + c * cell;
+          const y = origin + r * cell;
+
+          if (shape === "dots") {
+            ctx.beginPath();
+            ctx.arc(x + cell / 2, y + cell / 2, cell * 0.44, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (shape === "fluid") {
+            const top = isFluidSolid(r - 1, c);
+            const right = isFluidSolid(r, c + 1);
+            const bottom = isFluidSolid(r + 1, c);
+            const left = isFluidSolid(r, c - 1);
+            const rad = cell * 0.46;
+            const ox = left ? -0.35 : 0;
+            const oy = top ? -0.35 : 0;
+            const ow = cell + (left ? 0.35 : 0) + (right ? 0.35 : 0);
+            const oh = cell + (top ? 0.35 : 0) + (bottom ? 0.35 : 0);
+            qrRoundedRectPath(
+              ctx,
+              x + ox, y + oy, ow, oh,
+              (!top && !left) ? rad : 0,
+              (!top && !right) ? rad : 0,
+              (!bottom && !right) ? rad : 0,
+              (!bottom && !left) ? rad : 0
+            );
+            ctx.fill();
+          } else {
+            const inset = cell * 0.06;
+            const s = cell - inset * 2;
+            const rad = s * 0.34;
+            qrRoundedRectPath(ctx, x + inset, y + inset, s, s, rad, rad, rad, rad);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 3 mắt góc đồng bộ với kiểu dáng đang chọn
+      drawQrFinderEye(ctx, origin, origin, cell, shape, "tl", grad);
+      drawQrFinderEye(ctx, origin + (n - 7) * cell, origin, cell, shape, "tr", grad);
+      drawQrFinderEye(ctx, origin, origin + (n - 7) * cell, cell, shape, "bl", grad);
+
+      // Huy hiệu sóng MathExam Studio ở chính giữa
+      ctx.save();
+      ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+      ctx.shadowBlur = badgeSize * 0.16;
+      ctx.shadowOffsetY = badgeSize * 0.04;
+      ctx.fillStyle = "#ffffff";
+      const bx = center - badgeSize / 2;
+      const by = center - badgeSize / 2;
+      qrRoundedRectPath(ctx, bx, by, badgeSize, badgeSize, ...Array(4).fill(badgeSize * 0.3));
+      ctx.fill();
+      ctx.restore();
+
+      const innerSize = badgeSize * 0.78;
+      const ix = center - innerSize / 2;
+      const iy = center - innerSize / 2;
+      ctx.fillStyle = grad;
+      qrRoundedRectPath(ctx, ix, iy, innerSize, innerSize, ...Array(4).fill(innerSize * 0.28));
+      ctx.fill();
+
+      const sx = (v) => ix + (v / 24) * innerSize;
+      const sy = (v) => iy + (v / 24) * innerSize;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(2, innerSize * 0.105);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx(4.5), sy(16.2));
+      ctx.bezierCurveTo(sx(7), sy(16.2), sx(8.2), sy(7.5), sx(12), sy(7.5));
+      ctx.bezierCurveTo(sx(15.8), sy(7.5), sx(17), sy(16.2), sx(19.5), sy(16.2));
+      ctx.stroke();
+
+      ctx.fillStyle = "#e0f2fe";
+      ctx.beginPath();
+      ctx.arc(sx(12), sy(7.5), innerSize * 0.095, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1.2, innerSize * 0.045);
+      ctx.stroke();
+    }
+
+    function exportStyledQrPoster(room, matrix, theme, shape, themeKey) {
+      try {
+        const poster = document.createElement("canvas");
+        const W = 760, H = 960;
+        poster.width = W;
+        poster.height = H;
+        const ctx = poster.getContext("2d");
+
+        // Nền chuyển sắc nhẹ theo chủ đề QR
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, theme.posterBg[0]);
+        bgGrad.addColorStop(1, theme.posterBg[1]);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Thẻ trắng trung tâm có bóng đổ mềm
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.1)";
+        ctx.shadowBlur = 40;
+        ctx.shadowOffsetY = 14;
+        ctx.fillStyle = "#ffffff";
+        qrRoundedRectPath(ctx, 56, 52, W - 112, H - 104, 42, 42, 42, 42);
+        ctx.fill();
+        ctx.restore();
+
+        // Nhãn thương hiệu trên đầu poster
+        const brandText = "MATHEXAM STUDIO";
+        ctx.font = "700 17px Inter, system-ui, sans-serif";
+        const brandW = ctx.measureText(brandText).width + 44;
+        ctx.fillStyle = theme.pillBg;
+        qrRoundedRectPath(ctx, (W - brandW) / 2, 92, brandW, 38, 19, 19, 19, 19);
+        ctx.fill();
+        ctx.fillStyle = theme.colors[0];
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(brandText, W / 2, 111);
+
+        // Khung chứa QR sắc nét
+        const qrCanvas = document.createElement("canvas");
+        drawStylizedQrCanvas(qrCanvas, matrix, theme, shape, 540);
+        ctx.fillStyle = "#ffffff";
+        qrRoundedRectPath(ctx, 102, 152, 556, 556, 30, 30, 30, 30);
+        ctx.fill();
+        ctx.strokeStyle = theme.haloBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.drawImage(qrCanvas, 110, 160, 540, 540);
+
+        // Tên bài thi (tự ngắt tối đa 2 dòng)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 28px Inter, system-ui, sans-serif";
+        const words = String(room.name || "Phòng thi trực tuyến").split(/\s+/);
+        const lines = [];
+        let cur = "";
+        for (const word of words) {
+          const test = cur ? `${cur} ${word}` : word;
+          if (ctx.measureText(test).width > 560 && cur) {
+            lines.push(cur);
+            cur = word;
+            if (lines.length === 1) break;
+          } else {
+            cur = test;
+          }
+        }
+        if (lines.length < 2 && cur) lines.push(cur);
+        else if (lines.length === 1 && words.join(" ").length > lines[0].length) {
+          let rem = words.join(" ").slice(lines[0].length).trim();
+          while (rem.length > 3 && ctx.measureText(rem + "…").width > 560) rem = rem.slice(0, -1);
+          lines.push(rem + (rem.length < words.join(" ").slice(lines[0].length).trim().length ? "…" : ""));
+        }
+        lines.slice(0, 2).forEach((ln, idx) => {
+          ctx.fillText(ln, W / 2, (lines.length === 1 ? 752 : 740 + idx * 36));
+        });
+
+        // 2 thẻ Mã phòng & Mật khẩu
+        const codeStr = `MÃ: ${room.code}`;
+        const passStr = `MK: ${room.password}`;
+        ctx.font = "700 20px 'IBM Plex Mono', monospace";
+        const cW = ctx.measureText(codeStr).width + 38;
+        const pW = ctx.measureText(passStr).width + 38;
+        const gap = 14;
+        const startX = (W - (cW + pW + gap)) / 2;
+        const pillY = 810;
+
+        ctx.fillStyle = "#f4f4f5";
+        qrRoundedRectPath(ctx, startX, pillY, cW, 46, 12, 12, 12, 12);
+        ctx.fill();
+        ctx.fillStyle = "#18181b";
+        ctx.fillText(codeStr, startX + cW / 2, pillY + 23);
+
+        ctx.fillStyle = "#f4f4f5";
+        qrRoundedRectPath(ctx, startX + cW + gap, pillY, pW, 46, 12, 12, 12, 12);
+        ctx.fill();
+        ctx.fillStyle = "#18181b";
+        ctx.fillText(passStr, startX + cW + gap + pW / 2, pillY + 23);
+
+        // Chú thích chân poster gọn
+        ctx.fillStyle = "#71717a";
+        ctx.font = "500 15px Inter, system-ui, sans-serif";
+        ctx.fillText("Quét mã bằng Camera hoặc Zalo để vào phòng thi", W / 2, 882);
+
+        const fname = `QR_${room.code}_${themeKey}.png`;
+        if (typeof poster.toBlob === "function") {
+          poster.toBlob((blob) => {
+            if (blob) {
+              downloadFileBlob(fname, blob, "image/png");
+              showToast(`Đã tải ảnh QR phòng ${room.code}.`, "success");
+            }
+          }, "image/png");
+        } else {
+          const a = document.createElement("a");
+          a.href = poster.toDataURL("image/png");
+          a.download = fname;
+          a.click();
+          showToast(`Đã tải ảnh QR phòng ${room.code}.`, "success");
+        }
+      } catch (_) {
+        showToast("Không xuất được ảnh QR trên trình duyệt này.", "error");
+      }
+    }
+
     function openQrModal(room) {
       const shareUrl = `${window.location.href.split("#")[0].split("?")[0]}#room=${encodeURIComponent(room.code)}`;
       const schedTxt = formatScheduleWindowLabel(room.startAt, room.endAt);
+      const savedTheme = storage.get("qr_theme", "ocean");
+      const savedShape = storage.get("qr_shape", "rounded");
+      let activeThemeKey = QR_THEMES[savedTheme] ? savedTheme : "ocean";
+      let activeShape = QR_SHAPES.some((s) => s.id === savedShape) ? savedShape : "rounded";
+      let infoOpen = false;
+      let qrMatrix = null;
+
       openModal({
-        title: `Mã QR Phòng Thi · ${room.code}`,
+        title: `QR · ${room.code}`,
         bodyHtml: `
-          <div class="flex flex-col items-center gap-3 text-center">
-            <div id="qrBoxHost" class="p-3 rounded-2xl bg-white border n-border"></div>
-            <div class="text-sm font-bold n-text">${escapeHtml(room.name)}</div>
-            <div class="text-xs n-text-2">Mã phòng: <strong class="font-mono">${escapeHtml(room.code)}</strong> · Mật khẩu: <strong class="font-mono">${escapeHtml(room.password)}</strong></div>
-            <div class="px-3 py-1.5 rounded-xl n-subtle border n-border text-[11px] n-text-2">
-              Khung mở: <strong class="n-text">${escapeHtml(schedTxt)}</strong> · Làm bài: <strong class="n-text">${room.durationMinutes || 90} phút</strong>
+          <div class="flex flex-col items-center gap-3.5 text-center">
+            <!-- Khung QR sinh động trung tâm (tự đổi sắc thái theo chủ đề) -->
+            <div id="qrStageCard" class="qr-stage-card">
+              <div id="qrCanvasWrap" class="qr-canvas-wrap">
+                <canvas id="qrStyledCanvas" aria-label="Mã QR phòng thi ${escapeHtml(room.code)}" class="w-full h-full block"></canvas>
+                <div id="qrFallbackHost" class="hidden w-full h-full flex items-center justify-center p-3 text-xs text-slate-600"></div>
+              </div>
             </div>
-            <div class="w-full p-2.5 rounded-xl n-subtle text-[11px] font-mono break-all n-text-2">${escapeHtml(shareUrl)}</div>
-            <div class="text-[11px] font-medium" style="color: var(--success);">Link QR tự động bật Chế độ Thí sinh (ẩn hoàn toàn nút Giáo viên).</div>
-            <div class="text-[11px] n-muted">MathExam Studio · Bản quyền ${escapeHtml(APP_AUTHOR)}</div>
+
+            <!-- Thanh chọn màu & kiểu hạt QR gọn 1 dòng -->
+            <div class="qr-style-bar">
+              <div class="flex items-center gap-2">
+                ${Object.entries(QR_THEMES).map(([key, t]) => `
+                  <button type="button" data-qr-theme="${key}" title="Màu ${escapeHtml(t.label)}"
+                    class="qr-swatch ${key === activeThemeKey ? "active" : ""}"
+                    style="background: linear-gradient(135deg, ${t.colors[0]} 0%, ${t.colors[1]} 55%, ${t.colors[2]} 100%); --qr-ring: ${t.ring};"></button>
+                `).join("")}
+              </div>
+              <span class="qr-shape-divider"></span>
+              <div class="flex items-center gap-1">
+                ${QR_SHAPES.map((sh) => `
+                  <button type="button" data-qr-shape="${sh.id}" title="Kiểu ${escapeHtml(sh.label)}"
+                    class="qr-shape-btn ${sh.id === activeShape ? "active" : ""}">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${sh.icon}</svg>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- Thông tin thiết yếu siêu gọn: Tên đề + 2 chip sao chép nhanh -->
+            <div class="space-y-2 max-w-full">
+              <div class="text-sm sm:text-[15px] font-bold n-text leading-snug line-clamp-2 px-1">${escapeHtml(room.name)}</div>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="qrCopyCodeBtn" title="Nhấn để sao chép mã phòng" class="qr-cred-chip">
+                  <span>Mã:</span>
+                  <strong class="font-mono n-text">${escapeHtml(room.code)}</strong>
+                  <span class="opacity-55">${bxIcon("copy", "w-3 h-3")}</span>
+                </button>
+                <button type="button" id="qrCopyPassBtn" title="Nhấn để sao chép mật khẩu phòng" class="qr-cred-chip">
+                  <span>MK:</span>
+                  <strong class="font-mono n-text">${escapeHtml(room.password)}</strong>
+                  <span class="opacity-55">${bxIcon("copy", "w-3 h-3")}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Ngăn thông tin phụ ẩn gọn, chỉ mở khi bấm nút "Thông tin" -->
+            <div id="qrInfoDrawer" class="hidden w-full text-left rounded-2xl n-subtle border n-border p-3.5 space-y-2.5 text-xs animate-enter">
+              <div class="flex items-start justify-between gap-2">
+                <span class="n-muted shrink-0 inline-flex items-center gap-1">${bxIcon("calendar", "w-3.5 h-3.5")}<span>Khung mở</span></span>
+                <strong class="n-text text-right">${escapeHtml(schedTxt)}</strong>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="n-muted shrink-0 inline-flex items-center gap-1">${bxIcon("time", "w-3.5 h-3.5")}<span>Thời lượng</span></span>
+                <strong class="n-text">${room.durationMinutes || 90} phút</strong>
+              </div>
+              <div class="pt-2 border-t n-border space-y-1">
+                <div class="text-[11px] font-semibold n-muted">Đường dẫn phòng thi</div>
+                <div class="p-2 rounded-xl n-card border n-border text-[11px] font-mono break-all n-text-2">${escapeHtml(shareUrl)}</div>
+              </div>
+              <div class="pt-1 flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--success);">
+                ${bxIcon("check-circle", "w-3.5 h-3.5")}
+                <span>Link QR tự động bật Chế độ Thí sinh (ẩn nút Giáo viên).</span>
+              </div>
+              <div class="text-[10.5px] n-muted text-center pt-1 border-t n-border">MathExam Studio · Bản quyền ${escapeHtml(APP_AUTHOR)}</div>
+            </div>
           </div>
         `,
-        footerButtons: [
-          {
-            label: "Sao chép link",
-            className: "px-4 py-2 rounded-xl text-xs font-semibold n-btn-primary",
-            onClick: () => { showToast(copyTextSafe(shareUrl) ? "Đã sao chép đường dẫn phòng thi." : "Không sao chép tự động được.", "success"); return false; }
-          },
-          { label: "Đóng", className: "px-4 py-2 rounded-xl text-xs font-medium n-btn-ghost" }
-        ]
+        footerButtons: []
       });
+
+      // Thu gọn chiều ngang modal QR để vừa vặn, không thừa khoảng trống hay thanh cuộn
+      const panel = document.getElementById("appModalPanel");
+      panel?.classList.remove("max-w-lg", "max-w-3xl");
+      panel?.classList.add("max-w-md");
+
+      // Dựng thanh nút chân modal gọn đẹp: Thông tin (trái) | Tải QR + Sao chép link (phải)
+      const footEl = document.getElementById("appModalFooter");
+      if (footEl) {
+        footEl.innerHTML = `
+          <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+            <button id="qrToggleInfoBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold n-btn-ghost inline-flex items-center gap-1.5">
+              ${bxIcon("info-circle", "w-3.5 h-3.5")}<span>Thông tin</span>
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="qrDownloadBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold n-btn-ghost inline-flex items-center gap-1.5">
+                ${bxIcon("download", "w-3.5 h-3.5")}<span>Tải QR</span>
+              </button>
+              <button id="qrCopyLinkBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold n-btn-primary inline-flex items-center gap-1.5">
+                ${bxIcon("copy", "w-3.5 h-3.5")}<span>Sao chép link</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const applyQrStageTheme = (theme) => {
+        const stage = document.getElementById("qrStageCard");
+        if (!stage) return;
+        stage.style.setProperty("--qr-halo-bg", theme.haloBg);
+        stage.style.setProperty("--qr-halo-border", theme.haloBorder);
+        stage.style.setProperty("--qr-halo-shadow", theme.haloShadow);
+        stage.style.setProperty("--qr-halo-bg-dark", theme.haloBgDark);
+        stage.style.setProperty("--qr-halo-border-dark", theme.haloBorderDark);
+      };
+
+      const renderQrLive = (animate = false) => {
+        const theme = QR_THEMES[activeThemeKey] || QR_THEMES.ocean;
+        applyQrStageTheme(theme);
+
+        const canvas = document.getElementById("qrStyledCanvas");
+        const wrap = document.getElementById("qrCanvasWrap");
+        const fallback = document.getElementById("qrFallbackHost");
+        if (!canvas || !wrap || !fallback) return;
+
+        if (qrMatrix) {
+          canvas.classList.remove("hidden");
+          fallback.classList.add("hidden");
+          drawStylizedQrCanvas(canvas, qrMatrix, theme, activeShape, 672);
+          if (animate) {
+            wrap.classList.remove("qr-pop");
+            void wrap.offsetWidth;
+            wrap.classList.add("qr-pop");
+          }
+        } else {
+          canvas.classList.add("hidden");
+          fallback.classList.remove("hidden");
+          fallback.innerHTML = "";
+          if (typeof window.QRCode === "function") {
+            new window.QRCode(fallback, { text: shareUrl, width: 196, height: 196 });
+          } else {
+            fallback.textContent = "Không nạp được thư viện QRCode khi offline.";
+          }
+        }
+      };
+
+      document.getElementById("qrCopyCodeBtn")?.addEventListener("click", () => {
+        showToast(copyTextSafe(room.code) ? `Đã sao chép mã phòng ${room.code}.` : "Không sao chép tự động được.", "success", 2000);
+      });
+      document.getElementById("qrCopyPassBtn")?.addEventListener("click", () => {
+        showToast(copyTextSafe(room.password) ? `Đã sao chép mật khẩu phòng ${room.code}.` : "Không sao chép tự động được.", "success", 2000);
+      });
+      document.getElementById("qrCopyLinkBtn")?.addEventListener("click", () => {
+        showToast(copyTextSafe(shareUrl) ? "Đã sao chép đường dẫn phòng thi." : "Không sao chép tự động được.", "success");
+      });
+      document.getElementById("qrDownloadBtn")?.addEventListener("click", () => {
+        if (!qrMatrix) return showToast("Không tạo được ảnh QR để tải về.", "warn");
+        exportStyledQrPoster(room, qrMatrix, QR_THEMES[activeThemeKey] || QR_THEMES.ocean, activeShape, activeThemeKey);
+      });
+      document.getElementById("qrToggleInfoBtn")?.addEventListener("click", () => {
+        infoOpen = !infoOpen;
+        const drawer = document.getElementById("qrInfoDrawer");
+        const btn = document.getElementById("qrToggleInfoBtn");
+        drawer?.classList.toggle("hidden", !infoOpen);
+        btn?.classList.toggle("qr-info-btn-active", infoOpen);
+        if (infoOpen) drawer?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      document.querySelectorAll("[data-qr-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeThemeKey = btn.dataset.qrTheme;
+          storage.set("qr_theme", activeThemeKey);
+          document.querySelectorAll("[data-qr-theme]").forEach((b) => b.classList.toggle("active", b.dataset.qrTheme === activeThemeKey));
+          playSound("click");
+          renderQrLive(true);
+        });
+      });
+
+      document.querySelectorAll("[data-qr-shape]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeShape = btn.dataset.qrShape;
+          storage.set("qr_shape", activeShape);
+          document.querySelectorAll("[data-qr-shape]").forEach((b) => b.classList.toggle("active", b.dataset.qrShape === activeShape));
+          playSound("click");
+          renderQrLive(true);
+        });
+      });
+
       setTimeout(() => {
-        const box = document.getElementById("qrBoxHost");
-        if (!box) return;
-        box.innerHTML = "";
-        if (typeof window.QRCode === "function") new window.QRCode(box, { text: shareUrl, width: 180, height: 180 });
-        else box.innerHTML = `<div class="w-44 h-44 flex items-center justify-center text-xs text-slate-600 p-3">Không nạp được thư viện QRCode khi offline.</div>`;
-      }, 60);
+        qrMatrix = extractQrMatrixFromLib(shareUrl);
+        renderQrLive(true);
+      }, 40);
     }
 
     function startAdminMonitorSubscription(roomId) {
