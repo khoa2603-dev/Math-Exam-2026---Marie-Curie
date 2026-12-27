@@ -2087,6 +2087,8 @@
       wakeLockStatus: "off",
       lastBlurTs: 0,
       lastViewportTouchTs: 0,
+      lastTouchCancelTs: 0,
+      lastWakeLockTryTs: 0,
       suppressBlurUntil: 0,
       antiCheatBound: false,
       saveP3Timer: null,
@@ -2605,6 +2607,11 @@
       return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
     }
 
+    function isIOSDevice() {
+      const ua = navigator.userAgent || "";
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+    }
+
     function supportsDisplayMedia() {
       return Boolean(!isMobileDevice() && navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
     }
@@ -2667,6 +2674,7 @@
         fullscreen_unsupported:   { label: "Không hỗ trợ Toàn MH",     isScreenshot: false, tone: "info" },
         app_switch_blur:          { label: "Đa nhiệm / kéo thông báo", isScreenshot: false, tone: "warn" },
         screen_sleep_suspect:     { label: "Nghi tắt MH / khóa máy",   isScreenshot: false, tone: "warn" },
+        ios_hidden_unknown:       { label: "Tắt MH / Ẩn web (iOS)",    isScreenshot: false, tone: "warn" },
         page_hide:                { label: "Ẩn/thoát trình duyệt",     isScreenshot: false, tone: "warn" },
         screen_share_stopped:     { label: "Dừng chia sẻ MH",          isScreenshot: false, tone: "danger" },
         screen_share_declined:    { label: "Từ chối chia sẻ",          isScreenshot: false, tone: "warn" },
@@ -4820,6 +4828,20 @@ service cloud.firestore {
       if (sig.frozen) {
         return { type: "screen_sleep_suspect", detail: "Nghi tắt màn hình / khóa máy (sự kiện freeze)" };
       }
+      // Trên iPhone/iPad (WebKit), cả bấm nút nguồn lẫn đổi app đều có thể bắn blur ngắn trước hidden
+      // nên không lấy blur ngắn hay thao tác chạm thường để quy chụp là out web
+      if (sig.isIOS || isIOSDevice()) {
+        if (sig.touchCancelNearLeave) {
+          return { type: "tab_hidden", detail: "Nghi rời web / chuyển app trên iOS (cử chỉ vuốt hệ thống)" };
+        }
+        if (!sig.fromBlurTimeout && sig.blurBeforeHidden && (sig.blurGapMs || 0) >= 450) {
+          return { type: "tab_hidden", detail: `Nghi rời web / chuyển app trên iOS (mở đa nhiệm ${sig.blurGapMs}ms trước khi ẩn)` };
+        }
+        if (isReturn && (sig.bgTicks || 0) >= 2 && elapsedSec >= 3) {
+          return { type: "tab_hidden", detail: `Nghi rời web / chuyển app trên iOS (timer nền chạy ${sig.bgTicks} nhịp)` };
+        }
+        return { type: "ios_hidden_unknown", detail: "Tắt màn hình hoặc ẩn web trên iPhone/iPad (iOS chặn web phân biệt chắc chắn)" };
+      }
       if (sig.blurBeforeHidden) {
         return { type: "tab_hidden", detail: "Out tab / chuyển ứng dụng (có blur trước khi ẩn trang)" };
       }
@@ -5085,9 +5107,9 @@ service cloud.firestore {
       if (alreadyLogged) {
         const s = state.activeSession;
         const room = state.rooms.find((r) => r.id === state.activeRoomId);
-        const awayTypes = ["tab_hidden", "screen_sleep_suspect", "app_switch_blur", "page_hide"];
+        const awayTypes = ["tab_hidden", "screen_sleep_suspect", "ios_hidden_unknown", "app_switch_blur", "page_hide"];
         let refined = null;
-        if (signals && (signals.directHidden || signals.frozen || signals.blurBeforeHidden || signals.touchedNearLeave)) {
+        if (signals && (signals.isIOS || signals.directHidden || signals.frozen || signals.blurBeforeHidden || signals.touchedNearLeave || signals.touchCancelNearLeave)) {
           refined = classifyAwayLeave(signals, true, sec);
         }
 
@@ -5259,10 +5281,15 @@ service cloud.firestore {
           }
           if (!state.awayLoggedThisTrip) {
             const blurBeforeHidden = Boolean(state.lastBlurTs && (now - state.lastBlurTs < 1200));
+            const blurGapMs = blurBeforeHidden ? Math.max(0, now - state.lastBlurTs) : 0;
             const touchedNearLeave = Boolean(state.lastViewportTouchTs && (now - state.lastViewportTouchTs < 1500));
+            const touchCancelNearLeave = Boolean(state.lastTouchCancelTs && (now - state.lastTouchCancelTs < 1200));
             state.awaySignals = {
+              isIOS: isIOSDevice(),
               blurBeforeHidden,
+              blurGapMs,
               touchedNearLeave,
+              touchCancelNearLeave,
               directHidden: !blurBeforeHidden,
               frozen: false,
               bgTicks: 0,
@@ -5289,7 +5316,7 @@ service cloud.firestore {
           state.awayLoggedThisTrip = false;
         }
         state.awaySignals = {
-          ...(state.awaySignals || { blurBeforeHidden: false, touchedNearLeave: false, directHidden: true, bgTicks: 0, loggedTs: now }),
+          ...(state.awaySignals || { isIOS: isIOSDevice(), blurBeforeHidden: false, blurGapMs: 0, touchedNearLeave: false, touchCancelNearLeave: false, directHidden: true, bgTicks: 0, loggedTs: now }),
           frozen: true
         };
         if (!state.awayLoggedThisTrip) {
@@ -5298,7 +5325,7 @@ service cloud.firestore {
           recordSilentViolation("screen_sleep_suspect", "Nghi tắt màn hình / khóa máy (sự kiện freeze)", 0, { urgent: true, ts: now });
         } else if (Array.isArray(state.activeSession.logs)) {
           const s = state.activeSession;
-          const awayTypes = ["tab_hidden", "screen_sleep_suspect", "app_switch_blur", "page_hide"];
+          const awayTypes = ["tab_hidden", "screen_sleep_suspect", "ios_hidden_unknown", "app_switch_blur", "page_hide"];
           for (let i = s.logs.length - 1; i >= Math.max(0, s.logs.length - 5); i--) {
             if (awayTypes.includes(s.logs[i].type)) {
               s.logs[i].type = "screen_sleep_suspect";
@@ -5334,18 +5361,24 @@ service cloud.firestore {
               const now = Date.now();
               state.awayLoggedThisTrip = true;
               state.awaySignals = {
+                isIOS: isIOSDevice(),
                 blurBeforeHidden: true,
+                blurGapMs: 0,
+                fromBlurTimeout: true,
                 touchedNearLeave: Boolean(state.lastViewportTouchTs && (now - state.lastViewportTouchTs < 1500)),
+                touchCancelNearLeave: Boolean(state.lastTouchCancelTs && (now - state.lastTouchCancelTs < 1200)),
                 directHidden: false,
                 frozen: false,
                 bgTicks: 0,
                 loggedTs: now
               };
-              const detail = document.hidden
-                ? "Out tab / chuyển sang ứng dụng khác"
-                : "Đa nhiệm / kéo thông báo (vẫn sáng MH)";
-              const type = document.hidden ? "tab_hidden" : "app_switch_blur";
-              recordSilentViolation(type, detail, 0, { urgent: true, ts: now });
+              if (document.hidden) {
+                const cls = classifyAwayLeave(state.awaySignals, false, 0);
+                startAwayHeartbeat();
+                recordSilentViolation(cls.type, cls.detail, 0, { urgent: true, ts: now });
+              } else {
+                recordSilentViolation("app_switch_blur", "Đa nhiệm / kéo thông báo (vẫn sáng MH)", 0, { urgent: true, ts: now });
+              }
             }
           }
         }, 400);
@@ -5370,9 +5403,29 @@ service cloud.firestore {
           state.awayLoggedThisTrip = false;
         }
         if (!state.awayLoggedThisTrip) {
+          const isIOS = isIOSDevice();
+          const blurBeforeHidden = Boolean(state.lastBlurTs && (now - state.lastBlurTs < 1200));
+          const blurGapMs = blurBeforeHidden ? Math.max(0, now - state.lastBlurTs) : 0;
+          const touchCancelNearLeave = Boolean(state.lastTouchCancelTs && (now - state.lastTouchCancelTs < 1200));
           state.awayLoggedThisTrip = true;
-          state.awaySignals = { blurBeforeHidden: false, touchedNearLeave: false, directHidden: false, frozen: false, bgTicks: 0, loggedTs: now };
-          recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt khỏi bài thi", 0, { urgent: true, ts: now });
+          state.awaySignals = {
+            isIOS,
+            blurBeforeHidden,
+            blurGapMs,
+            touchedNearLeave: Boolean(state.lastViewportTouchTs && (now - state.lastViewportTouchTs < 1500)),
+            touchCancelNearLeave,
+            directHidden: !blurBeforeHidden,
+            frozen: false,
+            bgTicks: 0,
+            loggedTs: now
+          };
+          if (isIOS) {
+            const cls = classifyAwayLeave(state.awaySignals, false, 0);
+            startAwayHeartbeat();
+            recordSilentViolation(cls.type, cls.detail, 0, { urgent: true, ts: now });
+          } else {
+            recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt khỏi bài thi", 0, { urgent: true, ts: now });
+          }
         }
       });
 
@@ -5380,10 +5433,23 @@ service cloud.firestore {
       document.addEventListener("touchstart", (e) => {
         if (state.view !== "student_exam") return;
         state.lastViewportTouchTs = Date.now();
+        // Kích hoạt lại Wake Lock trong thao tác chạm của người dùng để iPhone không tự dim/tắt màn hình
+        if (state.activeSession?.status === "in_progress"
+          && !state.wakeLockSentinel
+          && state.wakeLockStatus !== "unsupported"
+          && Date.now() - (state.lastWakeLockTryTs || 0) > 10000) {
+          state.lastWakeLockTryTs = Date.now();
+          requestExamWakeLock();
+        }
         if (e.touches && e.touches.length >= 3 && Date.now() - lastThreeFingerTs > 8000) {
           lastThreeFingerTs = Date.now();
           recordSilentViolation("three_finger_gesture", "Nghi vấn thao tác đa điểm (chạm/vuốt ≥3 ngón — không khẳng định 100%)");
         }
+      }, { passive: true });
+
+      // Ghi nhận touchcancel khi cử chỉ hệ thống iOS (vuốt Home / App Switcher / Control Center) chiếm quyền màn hình
+      document.addEventListener("touchcancel", () => {
+        if (state.view === "student_exam") state.lastTouchCancelTs = Date.now();
       }, { passive: true });
 
       // Ghi nhận thời điểm tắt bàn phím ảo để không báo nhầm chia đôi khi nhập đáp án Phần III
@@ -7983,7 +8049,7 @@ service cloud.firestore {
     }
 
     function openEvidenceModal(room, s) {
-      const awayTypesSet = new Set(["tab_hidden", "screen_sleep_suspect", "page_hide", "app_switch_blur"]);
+      const awayTypesSet = new Set(["tab_hidden", "screen_sleep_suspect", "ios_hidden_unknown", "page_hide", "app_switch_blur"]);
       const logsArr = Array.isArray(s.logs) ? s.logs : [];
       const stored = state.evidencesMap[s.id] || [];
       const evList = stored.length
@@ -7998,6 +8064,7 @@ service cloud.firestore {
           }));
       const snaps = evList.filter((e) => Boolean(e.snapshotDataUrl));
       const sleepCnt = evList.filter((e) => e.type === "screen_sleep_suspect").length;
+      const iosHiddenCnt = evList.filter((e) => e.type === "ios_hidden_unknown").length;
       const outTabCnt = evList.filter((e) => e.type === "tab_hidden" || e.type === "page_hide").length;
       const overlayCnt = evList.filter((e) => e.type === "app_switch_blur").length;
       const wakeLockMap = {
@@ -8026,7 +8093,7 @@ service cloud.firestore {
               <span class="px-2.5 py-1 rounded-lg n-subtle">Thiết bị: <strong class="n-text">${escapeHtml(devLabel)}</strong> (${escapeHtml(s.deviceInfo?.screen || "—")})</span>
               <span class="px-2.5 py-1 rounded-lg n-subtle">Giữ sáng MH: <strong class="n-text">${escapeHtml(wakeLockText)}</strong></span>
               <span class="px-2.5 py-1 rounded-lg n-subtle">Chia sẻ MH: <strong class="n-text">${escapeHtml(shareBadgeMap[s.screenShareStatus || "off"] || "Không bật")}</strong></span>
-              ${(outTabCnt || sleepCnt || overlayCnt) ? `<span class="px-2.5 py-1 rounded-lg n-subtle">Phân loại: <strong class="n-text">Out tab ${outTabCnt} · Nghi tắt MH ${sleepCnt} · Đa nhiệm ${overlayCnt}</strong></span>` : ""}
+              ${(outTabCnt || sleepCnt || iosHiddenCnt || overlayCnt) ? `<span class="px-2.5 py-1 rounded-lg n-subtle">Phân loại: <strong class="n-text">Out tab ${outTabCnt} · Nghi tắt MH ${sleepCnt}${iosHiddenCnt ? ` · Tắt MH/Ẩn iOS ${iosHiddenCnt}` : ""} · Đa nhiệm ${overlayCnt}</strong></span>` : ""}
               <span class="px-2.5 py-1 rounded-lg n-subtle">Vào phòng: <strong class="n-text">${formatDateTime(s.startedAt)}</strong></span>
             </div>
             ${snaps.length ? `
@@ -8052,7 +8119,7 @@ service cloud.firestore {
             <div class="space-y-1.5">
               <div class="text-xs font-semibold n-text">Dòng thời gian hành vi &amp; mã toàn vẹn</div>
               <div class="rounded-xl px-3 py-2 text-[11px] n-subtle border n-border n-text-2 leading-relaxed">
-                <strong>Lưu ý kỹ thuật:</strong> Trình duyệt điện thoại không có API phân biệt chắc chắn 100% giữa khóa màn hình và đổi ứng dụng. Hệ thống tự bật <strong>giữ sáng màn hình (Wake Lock)</strong> để hạn chế tự tắt MH nhầm và gắn gợi ý theo tín hiệu thực tế (<code>blur</code>, <code>freeze</code>, nhịp timer nền).
+                <strong>Lưu ý kỹ thuật:</strong> Trên <strong>iPhone/iPad (WebKit/Safari)</strong>, Apple chặn mọi trang web biết chắc chắn học sinh bấm nút nguồn tắt màn hình hay đổi ứng dụng (cả hai đều gửi chuỗi sự kiện giống hệt nhau). Vì vậy hệ thống không quy chụp nhầm là <em>Out tab</em> mà ghi tách thành <strong>Tắt MH / Ẩn web (iOS)</strong> kèm thời lượng, đồng thời bật <strong>Wake Lock</strong> (giữ sáng màn hình) khi chạm để hạn chế tự khóa máy.
               </div>
               <div class="rounded-xl border n-border divide-y n-border max-h-72 overflow-y-auto">
                 ${evList.length ? evList.slice().reverse().map((ev) => {
@@ -8576,13 +8643,17 @@ service cloud.firestore {
         const hasPrivateMsg = Boolean(s.adminMessage?.text);
         const logsArr = Array.isArray(s.logs) ? s.logs : [];
         const sleepCnt = logsArr.filter((lg) => lg && lg.type === "screen_sleep_suspect").length;
+        const iosHiddenCnt = logsArr.filter((lg) => lg && lg.type === "ios_hidden_unknown").length;
         const outTabCnt = logsArr.filter((lg) => lg && (lg.type === "tab_hidden" || lg.type === "page_hide")).length;
         const overlayCnt = logsArr.filter((lg) => lg && lg.type === "app_switch_blur").length;
+        const onlyAmbiguousAway = hasWarn && outTabCnt === 0 && overlayCnt === 0 && ssCnt === 0 && (sleepCnt > 0 || iosHiddenCnt > 0);
         const breakdownTitle = [
           `Tổng thời gian rời trang: ${awaySec} giây`,
           outTabCnt ? `Out tab/App: ${outTabCnt}` : "",
           sleepCnt ? `Nghi tắt MH: ${sleepCnt}` : "",
-          overlayCnt ? `Đa nhiệm (sáng MH): ${overlayCnt}` : ""
+          iosHiddenCnt ? `Tắt MH/Ẩn iOS: ${iosHiddenCnt}` : "",
+          overlayCnt ? `Đa nhiệm (sáng MH): ${overlayCnt}` : "",
+          onlyAmbiguousAway ? "Chưa khẳng định out web trên thiết bị" : ""
         ].filter(Boolean).join(" · ");
 
         const statusBadge = s.status === "submitted"
@@ -8642,7 +8713,8 @@ service cloud.firestore {
             <td class="py-4 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${warnPillHtml}
-                ${sleepCnt > 0 ? `<span title="Gợi ý kỹ thuật từ trình duyệt (iOS vẫn có thể đóng băng khi đổi app)" class="mon-badge mon-badge-white">${bxIcon("mobile", "w-3.5 h-3.5")}<span>Nghi tắt MH ×${sleepCnt}</span></span>` : ""}
+                ${sleepCnt > 0 ? `<span title="Gợi ý kỹ thuật từ trình duyệt (Android có sự kiện freeze)" class="mon-badge mon-badge-white">${bxIcon("mobile", "w-3.5 h-3.5")}<span>Nghi tắt MH ×${sleepCnt}</span></span>` : ""}
+                ${iosHiddenCnt > 0 ? `<span title="iPhone/iPad không cho web phân biệt chắc chắn tắt màn hình hay đổi ứng dụng" class="mon-badge mon-badge-white">${bxIcon("mobile", "w-3.5 h-3.5")}<span>Tắt MH/Ẩn iOS ×${iosHiddenCnt}</span></span>` : ""}
                 ${ssCnt > 0 ? `<span class="mon-badge mon-badge-danger">${bxIcon("camera", "w-3.5 h-3.5")}<span>Chụp MH ×${ssCnt}</span></span>` : ""}
                 ${s.screenShareStatus === "active" ? `<span class="mon-badge mon-badge-ok">${bxIcon("video", "w-3.5 h-3.5")}<span>Chia sẻ MH</span></span>` : ""}
                 ${s.screenShareStatus === "stopped" ? `<span class="mon-badge mon-badge-danger">${bxIcon("video-off", "w-3.5 h-3.5")}<span>Đã dừng MH</span></span>` : ""}
