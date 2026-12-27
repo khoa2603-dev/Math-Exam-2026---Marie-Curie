@@ -2081,6 +2081,12 @@
       awayStartTs: null,
       awayLoggedThisTrip: false,
       awayBlurTimer: null,
+      awayHeartbeatInterval: null,
+      awaySignals: null,
+      wakeLockSentinel: null,
+      wakeLockStatus: "off",
+      lastBlurTs: 0,
+      lastViewportTouchTs: 0,
       suppressBlurUntil: 0,
       antiCheatBound: false,
       saveP3Timer: null,
@@ -2090,11 +2096,14 @@
       lastResizeAlertTs: 0,
       lastSnipKeyTs: 0,
       baselineWidth: 0,
+      baselineHeight: 0,
+      baselineOrientation: "",
+      lastInputBlurTs: 0,
       resizeDebounceTimer: null
     };
 
     /* =========================================================================
-       3. TIỆN ÍCH CƠ BẢN, LỊCH MỞ PHÒNG, NÉN ẢNH & SEEDED SHUFFLE
+       2B. TRÌNH LƯU TRỮ LOCALSTORAGE CÓ TIỀN TỐ
     ========================================================================= */
     const LS_PREFIX = "mathexam_studio_v3_";
     const storage = {
@@ -2112,6 +2121,44 @@
       }
     };
 
+    function applyPreferences() {
+      document.documentElement.classList.toggle("dark", state.theme === "dark");
+      document.getElementById("sunIcon")?.classList.toggle("hidden", state.theme !== "dark");
+      document.getElementById("moonIcon")?.classList.toggle("hidden", state.theme === "dark");
+
+      const validFonts = ["font-default", "font-serif", "font-mono", "font-apple"];
+      if (!validFonts.includes(state.font)) state.font = "font-default";
+      document.body.classList.remove(
+        "font-default", "font-apple", "font-serif", "font-mono",
+        "app-font-default", "app-font-serif", "app-font-mono", "app-font-apple"
+      );
+      document.body.classList.add(`app-${state.font}`);
+      document.querySelectorAll(".font-choice").forEach((el) => {
+        el.classList.toggle("active", el.dataset.font === state.font);
+      });
+      document.getElementById("fontAppleHint")?.classList.toggle("hidden", state.font !== "font-apple");
+
+      document.body.classList.remove("scale-sm", "scale-md", "scale-lg", "scale-xl");
+      document.body.classList.add(state.scale);
+      document.querySelectorAll(".scale-choice").forEach((el) => {
+        const active = el.dataset.scale === state.scale;
+        el.style.background = active ? "var(--accent-soft)" : "";
+        el.style.color = active ? "var(--accent)" : "";
+        el.style.borderColor = active ? "var(--accent)" : "";
+      });
+
+      document.getElementById("soundOnIcon")?.classList.toggle("hidden", !state.soundOn);
+      document.getElementById("soundOffIcon")?.classList.toggle("hidden", state.soundOn);
+
+      if (state.view === "student_exam" && state.activeSession && typeof updateWatermark === "function") {
+        const s = state.activeSession;
+        updateWatermark(true, `${s.studentName} · ${s.studentClass} · ${s.id.slice(-6).toUpperCase()}`);
+      }
+    }
+
+    /* =========================================================================
+       3. TIỆN ÍCH CƠ BẢN, LỊCH MỞ PHÒNG, NÉN ẢNH & SEEDED SHUFFLE
+    ========================================================================= */
     function stripUndefined(obj) {
       if (Array.isArray(obj)) return obj.map(stripUndefined);
       if (obj && typeof obj === "object") {
@@ -2148,7 +2195,7 @@
       return String(val ?? "").trim().replace(/\s+/g, " ").toLowerCase();
     }
 
-    // Bộ icon Boxicons (đồng bộ phong cách notionicons.so/boxicons, tự đổi màu Sáng/Tối)
+    // Bộ icon Boxicons (đầy đủ cả icon Phòng thi, Bảng Giám sát & QR)
     function bxIcon(name, cls = "w-4 h-4") {
       const paths = {
         desktop: '<path d="M20 3H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM4 16V5h16l.002 11H4z"/>',
@@ -2181,13 +2228,12 @@
         video: '<path d="M18 7c0-1.103-.897-2-2-2H4c-1.103 0-2 .897-2 2v10c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-3.333L22 17V7l-4 3.333V7zm-1.998 10H4V7h12l.001 4.999L16 12l.001.001.001 4.999z"/>',
         "video-off": '<path d="M18 7c0-1.103-.897-2-2-2H9.414L11.414 7H16v4.586l2 2v-.253L22 17V7l-4 3.333V7zM3.707 2.293 2.293 3.707 4 5.414V17c0 1.103.897 2 2 2h10.586l3.707 3.707 1.414-1.414-18-18zM6 17V7.414L15.586 17H6z"/>',
         camera: '<path d="M12 8c-2.168 0-4 1.832-4 4s1.832 4 4 4 4-1.832 4-4-1.832-4-4-4zm0 6c-1.065 0-2-.935-2-2s.935-2 2-2 2 .935 2 2-.935 2-2 2z"/><path d="M20 5h-2.586l-2.707-2.707A.996.996 0 0 0 14 2h-4a.996.996 0 0 0-.707.293L6.586 5H4c-1.103 0-2 .897-2 2v11c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V7c0-1.103-.897-2-2-2zM4 18V7h3c.266 0 .52-.105.707-.293L10.414 4h3.172l2.707 2.707A.996.996 0 0 0 17 7h3l.002 11H4z"/>',
-        copy: '<path d="M20 2H10a2 2 0 0 0-2 2v4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM4 20V10h10v10H4zm16-6h-4v-4a2 2 0 0 0-2-2h-4V4h10v10z"/>',
-        trash: '<path d="M6 7H5v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7H6zm4 12H8v-9h2v9zm6 0h-2v-9h2v9zm.618-15L15 2H9L7.382 4H3v2h18V4z"/>',
-        grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
-        list: '<path d="M4 6h2v2H4zm0 5h2v2H4zm0 5h2v2H4zm4-10h12v2H8zm0 5h12v2H8zm0 5h12v2H8z"/>',
-        key: '<path d="M7 17a5.007 5.007 0 0 0 4.898-4H14v2h2v-2h2v3h2v-3h1v-2h-9.102A5.007 5.007 0 0 0 7 7c-2.757 0-5 2.243-5 5s2.243 5 5 5zm0-8c1.654 0 3 1.346 3 3s-1.346 3-3 3-3-1.346-3-3 1.346-3 3-3z"/>',
         plus: '<path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/>',
-        "check-double": '<path d="m2.394 13.742 4.743 3.62 7.616-8.704-1.506-1.316-6.384 7.296-3.257-2.486zm19.359-5.084-1.506-1.316-6.369 7.279-.753-.602-1.25 1.562 2.247 1.798z"/>'
+        "check-double": '<path d="m2.394 13.742 4.743 3.62 7.616-8.704-1.506-1.316-6.384 7.296-3.257-2.486zm19.359-5.084-1.506-1.316-6.369 7.279-.753-.602-1.25 1.562 2.247 1.798z"/>',
+        copy: '<path d="M20 2H10c-1.103 0-2 .897-2 2v4H4c-1.103 0-2 .897-2 2v10c0 1.103.897 2 2 2h10c1.103 0 2-.897 2-2v-4h4c1.103 0 2-.897 2-2V4c0-1.103-.897-2-2-2zM4 20V10h10l.002 10H4zm16-6h-4v-4c0-1.103-.897-2-2-2h-4V4h10v10z"/>',
+        trash: '<path d="M5 20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8h2V6h-4V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H3v2h2zM9 4h6v2H9zM8 8h9v12H7V8z"/><path d="M9 10h2v8H9zm4 0h2v8h-2z"/>',
+        grid: '<path d="M10 3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM9 9H5V5h4v4zm11-6h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 6h-4V5h4v4zm-9 4H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1zm-1 6H5v-4h4v4zm11-6h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1zm-1 6h-4v-4h4v4z"/>',
+        list: '<path d="M4 6h2v2H4zm0 5h2v2H4zm0 5h2v2H4zm16-8V6H8.023v2H18.8zm-11.977 3H20v2H8.023zm0 5H20v2H8.023z"/>'
       };
       return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${paths[name] || paths.book}</svg>`;
     }
@@ -2604,37 +2650,39 @@
         ratio: Math.round((window.devicePixelRatio || 1) * 100) / 100,
         isMobile: isMobileDevice(),
         supportsScreenShare: supportsDisplayMedia(),
-        supportsFullscreen: supportsFullscreenApi()
+        supportsFullscreen: supportsFullscreenApi(),
+        wakeLock: state.wakeLockStatus || "off"
       };
     }
 
     function getEventTypeMeta(type) {
       const map = {
-        printscreen:              { label: "Chụp màn hình",       isScreenshot: true,  tone: "danger" },
-        mac_screenshot:           { label: "Chụp MH macOS",        isScreenshot: true,  tone: "danger" },
-        snip_suspect:             { label: "Nghi Snipping Tool",   isScreenshot: true,  tone: "danger" },
-        three_finger_gesture:     { label: "Nghi vuốt 3 ngón",     isScreenshot: true,  tone: "warn" },
-        print_attempt:            { label: "In / Xuất PDF",        isScreenshot: true,  tone: "danger" },
-        fullscreen_exit:          { label: "Thoát Toàn MH",        isScreenshot: false, tone: "danger" },
-        fullscreen_declined:      { label: "Bỏ qua Toàn MH",       isScreenshot: false, tone: "warn" },
-        fullscreen_unsupported:   { label: "Không hỗ trợ Toàn MH", isScreenshot: false, tone: "info" },
-        app_switch_blur:          { label: "Đa nhiệm / Rời MH",    isScreenshot: false, tone: "warn" },
-        page_hide:                { label: "Ẩn/thoát trình duyệt", isScreenshot: false, tone: "warn" },
-        screen_share_stopped:     { label: "Dừng chia sẻ MH",      isScreenshot: false, tone: "danger" },
-        screen_share_declined:    { label: "Từ chối chia sẻ",      isScreenshot: false, tone: "warn" },
-        screen_share_unsupported: { label: "MH không hỗ trợ",      isScreenshot: false, tone: "info" },
-        screen_share_started:     { label: "Bật chia sẻ MH",       isScreenshot: false, tone: "success" },
-        split_screen:             { label: "Thu hẹp / Chia đôi",   isScreenshot: false, tone: "warn" },
-        devtools:                 { label: "Mở DevTools",          isScreenshot: false, tone: "danger" },
-        tab_hidden:               { label: "Rời tab / Chuyển app", isScreenshot: false, tone: "warn" },
-        blur:                     { label: "Mất tiêu điểm",        isScreenshot: false, tone: "warn" },
-        copy:                     { label: "Sao chép đề",          isScreenshot: false, tone: "warn" },
-        right_click:              { label: "Chuột phải",           isScreenshot: false, tone: "warn" },
-        shortcut:                 { label: "Phím tắt cấm",         isScreenshot: false, tone: "warn" },
-        auto_lock:                { label: "Tự động khóa bài",     isScreenshot: false, tone: "danger" },
-        admin_unlock:             { label: "GV mở khóa",           isScreenshot: false, tone: "info" },
-        join:                     { label: "Vào phòng",            isScreenshot: false, tone: "info" },
-        submit:                   { label: "Nộp bài",              isScreenshot: false, tone: "success" }
+        printscreen:              { label: "Chụp màn hình",           isScreenshot: true,  tone: "danger" },
+        mac_screenshot:           { label: "Chụp MH macOS",            isScreenshot: true,  tone: "danger" },
+        snip_suspect:             { label: "Nghi Snipping Tool",       isScreenshot: true,  tone: "danger" },
+        three_finger_gesture:     { label: "Nghi vuốt 3 ngón",         isScreenshot: true,  tone: "warn" },
+        print_attempt:            { label: "In / Xuất PDF",            isScreenshot: true,  tone: "danger" },
+        fullscreen_exit:          { label: "Thoát Toàn MH",            isScreenshot: false, tone: "danger" },
+        fullscreen_declined:      { label: "Bỏ qua Toàn MH",           isScreenshot: false, tone: "warn" },
+        fullscreen_unsupported:   { label: "Không hỗ trợ Toàn MH",     isScreenshot: false, tone: "info" },
+        app_switch_blur:          { label: "Đa nhiệm / kéo thông báo", isScreenshot: false, tone: "warn" },
+        screen_sleep_suspect:     { label: "Nghi tắt MH / khóa máy",   isScreenshot: false, tone: "warn" },
+        page_hide:                { label: "Ẩn/thoát trình duyệt",     isScreenshot: false, tone: "warn" },
+        screen_share_stopped:     { label: "Dừng chia sẻ MH",          isScreenshot: false, tone: "danger" },
+        screen_share_declined:    { label: "Từ chối chia sẻ",          isScreenshot: false, tone: "warn" },
+        screen_share_unsupported: { label: "MH không hỗ trợ",          isScreenshot: false, tone: "info" },
+        screen_share_started:     { label: "Bật chia sẻ MH",           isScreenshot: false, tone: "success" },
+        split_screen:             { label: "Thu hẹp / Chia đôi",       isScreenshot: false, tone: "warn" },
+        devtools:                 { label: "Mở DevTools",              isScreenshot: false, tone: "danger" },
+        tab_hidden:               { label: "Out tab / Chuyển app",     isScreenshot: false, tone: "warn" },
+        blur:                     { label: "Mất tiêu điểm",            isScreenshot: false, tone: "warn" },
+        copy:                     { label: "Sao chép đề",              isScreenshot: false, tone: "warn" },
+        right_click:              { label: "Chuột phải",               isScreenshot: false, tone: "warn" },
+        shortcut:                 { label: "Phím tắt cấm",             isScreenshot: false, tone: "warn" },
+        auto_lock:                { label: "Tự động khóa bài",         isScreenshot: false, tone: "danger" },
+        admin_unlock:             { label: "GV mở khóa",               isScreenshot: false, tone: "info" },
+        join:                     { label: "Vào phòng",                isScreenshot: false, tone: "info" },
+        submit:                   { label: "Nộp bài",                  isScreenshot: false, tone: "success" }
       };
       return map[type] || { label: type || "Sự kiện", isScreenshot: false, tone: "info" };
     }
@@ -2716,6 +2764,7 @@
       const bodyEl = document.getElementById("appModalBody");
       const footEl = document.getElementById("appModalFooter");
       if (!modal || !panel || !titleEl || !bodyEl || !footEl) return;
+
       panel.classList.remove("max-w-md");
       panel.classList.toggle("max-w-3xl", Boolean(wide));
       panel.classList.toggle("max-w-lg", !wide);
@@ -2744,7 +2793,6 @@
 
     function closeModal() {
       state.viewingPaper = null;
-      document.getElementById("appModalPanel")?.classList.remove("max-w-md");
       document.getElementById("appModal")?.classList.add("hidden");
     }
 
@@ -2827,41 +2875,6 @@
       const cfg = map[state.syncStatus] || map.synced;
       el.setAttribute("style", cfg.style);
       el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0"></span><span>${cfg.text}</span>`;
-    }
-
-    function applyPreferences() {
-      document.documentElement.classList.toggle("dark", state.theme === "dark");
-      document.getElementById("sunIcon")?.classList.toggle("hidden", state.theme !== "dark");
-      document.getElementById("moonIcon")?.classList.toggle("hidden", state.theme === "dark");
-
-      const validFonts = ["font-default", "font-serif", "font-mono", "font-apple"];
-      if (!validFonts.includes(state.font)) state.font = "font-default";
-      document.body.classList.remove(
-        "font-default", "font-apple", "font-serif", "font-mono",
-        "app-font-default", "app-font-serif", "app-font-mono", "app-font-apple"
-      );
-      document.body.classList.add(`app-${state.font}`);
-      document.querySelectorAll(".font-choice").forEach((el) => {
-        el.classList.toggle("active", el.dataset.font === state.font);
-      });
-      document.getElementById("fontAppleHint")?.classList.toggle("hidden", state.font !== "font-apple");
-
-      document.body.classList.remove("scale-sm", "scale-md", "scale-lg", "scale-xl");
-      document.body.classList.add(state.scale);
-      document.querySelectorAll(".scale-choice").forEach((el) => {
-        const active = el.dataset.scale === state.scale;
-        el.style.background = active ? "var(--accent-soft)" : "";
-        el.style.color = active ? "var(--accent)" : "";
-        el.style.borderColor = active ? "var(--accent)" : "";
-      });
-
-      document.getElementById("soundOnIcon")?.classList.toggle("hidden", !state.soundOn);
-      document.getElementById("soundOffIcon")?.classList.toggle("hidden", state.soundOn);
-
-      if (state.view === "student_exam" && state.activeSession) {
-        const s = state.activeSession;
-        updateWatermark(true, `${s.studentName} · ${s.studentClass} · ${s.id.slice(-6).toUpperCase()}`);
-      }
     }
 
     function updateModeBadge() {
@@ -3139,7 +3152,7 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           screenshotCount: 0,
           evidenceCount: 2,
           screenShareStatus: "off",
-          deviceInfo: { label: "Safari · macOS", screen: "1440×900", viewport: "1440×812", ratio: 2, isMobile: false, supportsScreenShare: true, supportsFullscreen: true },
+          deviceInfo: { label: "Safari · macOS", screen: "1440×900", viewport: "1440×812", ratio: 2, isMobile: false, supportsScreenShare: true, supportsFullscreen: true, wakeLock: "off" },
           startedAt: now - 8 * 60 * 1000,
           submittedAt: now - 2 * 60 * 1000,
           lastActiveAt: now - 2 * 60 * 1000
@@ -3176,7 +3189,7 @@ Tính giá trị tích phân $I = \int_{0}^{2} (3x^2 - 1)\,\mathrm{d}x$ (nếu �
           screenshotCount: 1,
           evidenceCount: 4,
           screenShareStatus: "demo_sample",
-          deviceInfo: { label: "Chrome · Windows", screen: "1920×1080", viewport: "1366×768", ratio: 1, isMobile: false, supportsScreenShare: true, supportsFullscreen: true },
+          deviceInfo: { label: "Chrome · Windows", screen: "1920×1080", viewport: "1366×768", ratio: 1, isMobile: false, supportsScreenShare: true, supportsFullscreen: true, wakeLock: "active" },
           startedAt: now - 6 * 60 * 1000,
           submittedAt: null,
           lastActiveAt: now - 12 * 1000
@@ -4436,6 +4449,7 @@ service cloud.firestore {
           if (remote.status === "submitted") {
             exitFullscreenSafe();
             stopScreenShare();
+            releaseExamWakeLock();
             state.view = "student_result";
             renderView();
           }
@@ -4605,12 +4619,15 @@ service cloud.firestore {
       const roomCode = room?.code || getQrRoomCode();
 
       clearTimeout(state.awayBlurTimer);
+      stopAwayHeartbeat();
       state.awayActive = false;
       state.awayStartTs = null;
       state.awayLoggedThisTrip = false;
+      state.awaySignals = null;
 
       exitFullscreenSafe();
       stopScreenShare();
+      releaseExamWakeLock();
       detachActiveStudentListeners();
       clearActiveSessionPointers(roomId, roomCode, { clearSessionData });
 
@@ -4739,9 +4756,84 @@ service cloud.firestore {
     }
 
     /* =========================================================================
-       9. GIÁM SÁT HÀNH VI, ĐA NHIỆM iOS SAFARI, TỰ KHÓA & BẰNG CHỨNG
+       9. GIÁM SÁT HÀNH VI, WAKE LOCK, PHÂN BIỆT OUT TAB / TẮT MH & BẰNG CHỨNG
     ========================================================================= */
     const MAX_SNAPSHOTS_PER_SESSION = 12;
+
+    async function requestExamWakeLock() {
+      if (state.view !== "student_exam" || state.activeSession?.status !== "in_progress") return false;
+      if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
+        state.wakeLockStatus = "unsupported";
+        return false;
+      }
+      if (state.wakeLockSentinel) {
+        state.wakeLockStatus = "active";
+        return true;
+      }
+      try {
+        const sentinel = await navigator.wakeLock.request("screen");
+        state.wakeLockSentinel = sentinel;
+        state.wakeLockStatus = "active";
+        sentinel.addEventListener("release", () => {
+          if (state.wakeLockSentinel === sentinel) {
+            state.wakeLockSentinel = null;
+            if (state.wakeLockStatus !== "off") state.wakeLockStatus = "released";
+          }
+        });
+        return true;
+      } catch (_) {
+        state.wakeLockStatus = "blocked";
+        return false;
+      }
+    }
+
+    function releaseExamWakeLock() {
+      const sentinel = state.wakeLockSentinel;
+      state.wakeLockSentinel = null;
+      state.wakeLockStatus = "off";
+      if (sentinel && typeof sentinel.release === "function") {
+        sentinel.release().catch(() => {});
+      }
+    }
+
+    function startAwayHeartbeat() {
+      stopAwayHeartbeat();
+      state.awayHeartbeatInterval = setInterval(() => {
+        if (state.awayActive && document.hidden && state.awaySignals) {
+          state.awaySignals.bgTicks = (state.awaySignals.bgTicks || 0) + 1;
+        }
+      }, 1000);
+    }
+
+    function stopAwayHeartbeat() {
+      if (state.awayHeartbeatInterval) {
+        clearInterval(state.awayHeartbeatInterval);
+        state.awayHeartbeatInterval = null;
+      }
+    }
+
+    function classifyAwayLeave(signals, isReturn = false, elapsedSec = 0) {
+      if (!isMobileDevice()) {
+        return { type: "tab_hidden", detail: "Out tab / chuyển sang ứng dụng khác" };
+      }
+      const sig = signals || {};
+      if (sig.frozen) {
+        return { type: "screen_sleep_suspect", detail: "Nghi tắt màn hình / khóa máy (sự kiện freeze)" };
+      }
+      if (sig.blurBeforeHidden) {
+        return { type: "tab_hidden", detail: "Out tab / chuyển ứng dụng (có blur trước khi ẩn trang)" };
+      }
+      if (sig.touchedNearLeave) {
+        return { type: "tab_hidden", detail: "Out tab / chuyển ứng dụng (có thao tác chạm sát lúc rời)" };
+      }
+      if (isReturn && (sig.bgTicks || 0) >= 1 && elapsedSec >= 2) {
+        return { type: "tab_hidden", detail: `Out tab / chuyển ứng dụng (timer nền chạy ${sig.bgTicks} nhịp)` };
+      }
+      if (sig.directHidden) {
+        return { type: "screen_sleep_suspect", detail: "Nghi tắt màn hình / khóa máy (ẩn trực tiếp, không có blur trước)" };
+      }
+      return { type: "tab_hidden", detail: "Out tab / chuyển sang ứng dụng khác" };
+    }
 
     function stopScreenShare() {
       try {
@@ -4896,7 +4988,7 @@ service cloud.firestore {
       const countAsViolation = options.countAsViolation !== false;
       const urgent = Boolean(options.urgent);
       const meta = getEventTypeMeta(type);
-      const ts = Date.now();
+      const ts = options.ts || Date.now();
       const prog = room ? computeExamProgress(room, s.answers) : { done: 0, total: 0 };
       const progressText = `${prog.done}/${prog.total} câu`;
       const device = getDeviceMetadata();
@@ -4967,47 +5059,164 @@ service cloud.firestore {
     function finalizeAwayTripOnReturn() {
       clearTimeout(state.awayBlurTimer);
       state.awayBlurTimer = null;
+      stopAwayHeartbeat();
 
       if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") {
         state.awayActive = false;
         state.awayStartTs = null;
         state.awayLoggedThisTrip = false;
+        state.awaySignals = null;
         return;
       }
       if (!state.awayActive || !state.awayStartTs) {
+        requestExamWakeLock();
         flushPendingSync();
         return;
       }
 
       const sec = Math.max(0, Math.round((Date.now() - state.awayStartTs) / 1000));
       const alreadyLogged = state.awayLoggedThisTrip;
+      const signals = state.awaySignals || null;
       state.awayActive = false;
       state.awayStartTs = null;
       state.awayLoggedThisTrip = false;
+      state.awaySignals = null;
 
       if (alreadyLogged) {
-        if (sec > 0) {
-          const s = state.activeSession;
-          const room = state.rooms.find((r) => r.id === state.activeRoomId);
-          s.awaySeconds = (s.awaySeconds || 0) + sec;
-          if (Array.isArray(s.logs) && s.logs.length > 0) {
-            for (let i = s.logs.length - 1; i >= Math.max(0, s.logs.length - 4); i--) {
-              const lg = s.logs[i];
-              if (["tab_hidden", "app_switch_blur", "page_hide"].includes(lg.type) && !/\(\d+\s*giây\)/.test(lg.detail || "")) {
+        const s = state.activeSession;
+        const room = state.rooms.find((r) => r.id === state.activeRoomId);
+        const awayTypes = ["tab_hidden", "screen_sleep_suspect", "app_switch_blur", "page_hide"];
+        let refined = null;
+        if (signals && (signals.directHidden || signals.frozen || signals.blurBeforeHidden || signals.touchedNearLeave)) {
+          refined = classifyAwayLeave(signals, true, sec);
+        }
+
+        if (sec > 0) s.awaySeconds = (s.awaySeconds || 0) + sec;
+        if (Array.isArray(s.logs) && s.logs.length > 0) {
+          for (let i = s.logs.length - 1; i >= Math.max(0, s.logs.length - 5); i--) {
+            const lg = s.logs[i];
+            const matchesTs = signals?.loggedTs && Math.abs((lg.ts || 0) - signals.loggedTs) < 500;
+            if (matchesTs || awayTypes.includes(lg.type)) {
+              if (refined) {
+                lg.type = refined.type;
+                lg.detail = sec > 0 ? `${refined.detail} (${sec} giây)` : refined.detail;
+              } else if (sec > 0 && !/\(\d+\s*giây\)/.test(lg.detail || "")) {
                 lg.detail = `${lg.detail} (${sec} giây)`;
-                break;
               }
+              break;
             }
           }
-          const patch = { awaySeconds: s.awaySeconds, logs: s.logs };
-          checkAndApplyAutoLock(s, room, patch);
-          persistLocalSessionSync(s, patch);
         }
+        const patch = { awaySeconds: s.awaySeconds, logs: s.logs, deviceInfo: getDeviceMetadata() };
+        checkAndApplyAutoLock(s, room, patch);
+        persistLocalSessionSync(s, patch);
         flushPendingSync();
       } else if (sec >= 1) {
-        recordSilentViolation("app_switch_blur", `Mở đa nhiệm / rời khỏi màn hình thi (${sec} giây)`, sec, { urgent: true });
+        recordSilentViolation("app_switch_blur", `Đa nhiệm / kéo thông báo (vẫn sáng MH) (${sec} giây)`, sec, { urgent: true });
       } else {
         flushPendingSync();
+      }
+
+      requestExamWakeLock();
+    }
+
+    /* --- Phát hiện chia đôi màn hình trên Điện thoại (trên–dưới / ngang), iPad & Máy tính --- */
+    function getDeviceOrientationKey() {
+      const so = window.screen?.orientation?.type;
+      if (so) return so.startsWith("landscape") ? "landscape" : "portrait";
+      if (typeof window.orientation === "number") {
+        return Math.abs(window.orientation) === 90 ? "landscape" : "portrait";
+      }
+      return (window.screen?.width || window.innerWidth) > (window.screen?.height || window.innerHeight)
+        ? "landscape"
+        : "portrait";
+    }
+
+    function isExamTextInputFocused() {
+      const el = document.activeElement;
+      return Boolean(el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable));
+    }
+
+    function isKeyboardLikelyOpen() {
+      return isExamTextInputFocused() || (Date.now() - (state.lastInputBlurTs || 0) < 1500);
+    }
+
+    function resetSplitScreenBaseline() {
+      const curW = window.innerWidth || 0;
+      const curH = window.innerHeight || 0;
+      state.baselineOrientation = getDeviceOrientationKey();
+      if (!isKeyboardLikelyOpen() || !state.baselineWidth) {
+        state.baselineWidth = curW;
+        state.baselineHeight = curH;
+      }
+    }
+
+    function checkSplitScreenViolation(isInitialCheck = false) {
+      if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
+      if (Date.now() < state.suppressBlurUntil) return;
+
+      const curW = window.innerWidth || 0;
+      const curH = window.innerHeight || 0;
+      if (curW <= 0 || curH <= 0) return;
+
+      const curOrient = getDeviceOrientationKey();
+      const mobile = isMobileDevice();
+      const keyboardOpen = mobile && isKeyboardLikelyOpen();
+
+      // Xoay màn hình thật (dọc ↔ ngang): cập nhật mốc chuẩn mới, tránh báo nhầm
+      if (!state.baselineOrientation || curOrient !== state.baselineOrientation) {
+        state.baselineOrientation = curOrient;
+        state.baselineWidth = curW;
+        if (!keyboardOpen) state.baselineHeight = curH;
+        if (!isInitialCheck) return;
+      }
+
+      if (!state.baselineWidth) state.baselineWidth = curW;
+      if (!state.baselineHeight && !keyboardOpen) state.baselineHeight = curH;
+
+      const sw = window.screen?.width || 0;
+      const sh = window.screen?.height || 0;
+      const expectedW = (sw && sh) ? (curOrient === "landscape" ? Math.max(sw, sh) : Math.min(sw, sh)) : 0;
+      const expectedH = (sw && sh) ? (curOrient === "landscape" ? Math.min(sw, sh) : Math.max(sw, sh)) : 0;
+
+      // Chia đôi theo chiều ngang (PC, iPad Split View / Slide Over, điện thoại xoay ngang)
+      const widthDropVsBase = !isInitialCheck && curW < state.baselineWidth * 0.78;
+      const widthDropVsScreen = mobile && expectedW > 0 && curW < expectedW * 0.72;
+
+      // Chia đôi theo chiều dọc trên điện thoại (trên–dưới) — bỏ qua khi mở bàn phím ảo
+      const canCheckHeight = mobile && curOrient === "portrait" && !keyboardOpen;
+      const heightDropVsBase = canCheckHeight && !isInitialCheck && state.baselineHeight > 0 && curH < state.baselineHeight * 0.72;
+      const heightDropVsScreen = canCheckHeight && expectedH > 0 && curH < expectedH * 0.62;
+
+      // Khi học sinh kéo cửa sổ rộng lại bình thường, nâng mốc chuẩn theo kích thước mới
+      if (!widthDropVsBase && !widthDropVsScreen && curW > state.baselineWidth) {
+        state.baselineWidth = curW;
+      }
+      if (canCheckHeight && !heightDropVsBase && !heightDropVsScreen && curH > state.baselineHeight) {
+        state.baselineHeight = curH;
+      }
+
+      const now = Date.now();
+      if (now - (state.lastResizeAlertTs || 0) < 15000) return;
+
+      let reason = "";
+      if (widthDropVsBase || widthDropVsScreen) {
+        if (isInitialCheck || (widthDropVsScreen && !widthDropVsBase)) {
+          reason = `Nghi chia đôi / cửa sổ nhỏ theo chiều ngang (${curW}×${curH}px trên màn ${expectedW}×${expectedH}px)`;
+        } else {
+          reason = `Thu hẹp / nghi chia đôi màn hình ngang (${state.baselineWidth}px → ${curW}px)`;
+        }
+      } else if (heightDropVsBase || heightDropVsScreen) {
+        if (isInitialCheck || (heightDropVsScreen && !heightDropVsBase)) {
+          reason = `Nghi chia đôi màn hình trên–dưới (${curW}×${curH}px trên màn ${expectedW}×${expectedH}px)`;
+        } else {
+          reason = `Thu hẹp / nghi chia đôi màn hình dọc (${state.baselineHeight}px → ${curH}px)`;
+        }
+      }
+
+      if (reason) {
+        state.lastResizeAlertTs = now;
+        recordSilentViolation("split_screen", reason);
       }
     }
 
@@ -5042,23 +5251,73 @@ service cloud.firestore {
         if (document.hidden) {
           clearTimeout(state.awayBlurTimer);
           state.awayBlurTimer = null;
+          const now = Date.now();
           if (!state.awayActive) {
             state.awayActive = true;
-            state.awayStartTs = Date.now();
+            state.awayStartTs = now;
             state.awayLoggedThisTrip = false;
           }
           if (!state.awayLoggedThisTrip) {
+            const blurBeforeHidden = Boolean(state.lastBlurTs && (now - state.lastBlurTs < 1200));
+            const touchedNearLeave = Boolean(state.lastViewportTouchTs && (now - state.lastViewportTouchTs < 1500));
+            state.awaySignals = {
+              blurBeforeHidden,
+              touchedNearLeave,
+              directHidden: !blurBeforeHidden,
+              frozen: false,
+              bgTicks: 0,
+              loggedTs: now
+            };
+            const cls = classifyAwayLeave(state.awaySignals, false, 0);
             state.awayLoggedThisTrip = true;
-            recordSilentViolation("tab_hidden", "Rời tab / chuyển sang ứng dụng khác", 0, { urgent: true });
+            startAwayHeartbeat();
+            recordSilentViolation(cls.type, cls.detail, 0, { urgent: true, ts: now });
           }
         } else {
           finalizeAwayTripOnReturn();
         }
       });
 
+      // Chrome Android bắn sự kiện freeze khi khóa màn hình hoặc đóng băng tab
+      document.addEventListener("freeze", () => {
+        if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
+        if (Date.now() < state.suppressBlurUntil) return;
+        const now = Date.now();
+        if (!state.awayActive) {
+          state.awayActive = true;
+          state.awayStartTs = now;
+          state.awayLoggedThisTrip = false;
+        }
+        state.awaySignals = {
+          ...(state.awaySignals || { blurBeforeHidden: false, touchedNearLeave: false, directHidden: true, bgTicks: 0, loggedTs: now }),
+          frozen: true
+        };
+        if (!state.awayLoggedThisTrip) {
+          state.awayLoggedThisTrip = true;
+          state.awaySignals.loggedTs = now;
+          recordSilentViolation("screen_sleep_suspect", "Nghi tắt màn hình / khóa máy (sự kiện freeze)", 0, { urgent: true, ts: now });
+        } else if (Array.isArray(state.activeSession.logs)) {
+          const s = state.activeSession;
+          const awayTypes = ["tab_hidden", "screen_sleep_suspect", "app_switch_blur", "page_hide"];
+          for (let i = s.logs.length - 1; i >= Math.max(0, s.logs.length - 5); i--) {
+            if (awayTypes.includes(s.logs[i].type)) {
+              s.logs[i].type = "screen_sleep_suspect";
+              s.logs[i].detail = "Nghi tắt màn hình / khóa máy (sự kiện freeze)";
+              break;
+            }
+          }
+          persistLocalSessionSync(s, { logs: s.logs });
+        }
+      });
+
+      document.addEventListener("resume", () => {
+        if (state.view === "student_exam" && !document.hidden) finalizeAwayTripOnReturn();
+      });
+
       window.addEventListener("blur", () => {
         if (state.view !== "student_exam" || !state.activeSession || state.activeSession.status !== "in_progress") return;
         if (Date.now() < state.suppressBlurUntil) return;
+        state.lastBlurTs = Date.now();
         if (state.lastSnipKeyTs && Date.now() - state.lastSnipKeyTs < 2500) {
           state.lastSnipKeyTs = 0;
           recordSilentViolation("snip_suspect", "Nghi vấn mở công cụ chụp màn hình (tổ hợp phím + mất tiêu điểm nhanh)", 0, { urgent: true });
@@ -5072,18 +5331,31 @@ service cloud.firestore {
         state.awayBlurTimer = setTimeout(() => {
           if (state.awayActive && !state.awayLoggedThisTrip && state.view === "student_exam" && state.activeSession?.status === "in_progress") {
             if (!document.hasFocus() || document.hidden) {
+              const now = Date.now();
               state.awayLoggedThisTrip = true;
-              recordSilentViolation("app_switch_blur", "Mở đa nhiệm / rời khỏi màn hình thi", 0, { urgent: true });
+              state.awaySignals = {
+                blurBeforeHidden: true,
+                touchedNearLeave: Boolean(state.lastViewportTouchTs && (now - state.lastViewportTouchTs < 1500)),
+                directHidden: false,
+                frozen: false,
+                bgTicks: 0,
+                loggedTs: now
+              };
+              const detail = document.hidden
+                ? "Out tab / chuyển sang ứng dụng khác"
+                : "Đa nhiệm / kéo thông báo (vẫn sáng MH)";
+              const type = document.hidden ? "tab_hidden" : "app_switch_blur";
+              recordSilentViolation(type, detail, 0, { urgent: true, ts: now });
             }
           }
         }, 400);
       });
 
       window.addEventListener("focus", () => {
-        if (state.view === "student_exam") finalizeAwayTripOnReturn();
+        if (state.view === "student_exam" && !document.hidden) finalizeAwayTripOnReturn();
       });
       window.addEventListener("pageshow", () => {
-        if (state.view === "student_exam") finalizeAwayTripOnReturn();
+        if (state.view === "student_exam" && !document.hidden) finalizeAwayTripOnReturn();
       });
 
       window.addEventListener("pagehide", () => {
@@ -5091,38 +5363,43 @@ service cloud.firestore {
         if (Date.now() < state.suppressBlurUntil) return;
         clearTimeout(state.awayBlurTimer);
         state.awayBlurTimer = null;
+        const now = Date.now();
         if (!state.awayActive) {
           state.awayActive = true;
-          state.awayStartTs = Date.now();
+          state.awayStartTs = now;
           state.awayLoggedThisTrip = false;
         }
         if (!state.awayLoggedThisTrip) {
           state.awayLoggedThisTrip = true;
-          recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt khỏi bài thi", 0, { urgent: true });
+          state.awaySignals = { blurBeforeHidden: false, touchedNearLeave: false, directHidden: false, frozen: false, bgTicks: 0, loggedTs: now };
+          recordSilentViolation("page_hide", "Ẩn hoặc rời trình duyệt khỏi bài thi", 0, { urgent: true, ts: now });
         }
       });
 
       let lastThreeFingerTs = 0;
       document.addEventListener("touchstart", (e) => {
         if (state.view !== "student_exam") return;
+        state.lastViewportTouchTs = Date.now();
         if (e.touches && e.touches.length >= 3 && Date.now() - lastThreeFingerTs > 8000) {
           lastThreeFingerTs = Date.now();
           recordSilentViolation("three_finger_gesture", "Nghi vấn thao tác đa điểm (chạm/vuốt ≥3 ngón — không khẳng định 100%)");
         }
       }, { passive: true });
 
+      // Ghi nhận thời điểm tắt bàn phím ảo để không báo nhầm chia đôi khi nhập đáp án Phần III
+      document.addEventListener("focusout", (e) => {
+        if (state.view !== "student_exam") return;
+        const t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
+          state.lastInputBlurTs = Date.now();
+        }
+      });
+
       window.addEventListener("resize", () => {
         syncHeaderHeightVar();
         if (state.view !== "student_exam") return;
-        if (!state.baselineWidth) state.baselineWidth = window.innerWidth || 0;
         clearTimeout(state.resizeDebounceTimer);
-        state.resizeDebounceTimer = setTimeout(() => {
-          const curW = window.innerWidth || 0;
-          if (curW > 0 && curW < state.baselineWidth * 0.78 && Date.now() - state.lastResizeAlertTs > 15000) {
-            state.lastResizeAlertTs = Date.now();
-            recordSilentViolation("split_screen", `Thu hẹp / nghi chia đôi màn hình (${state.baselineWidth}px → ${curW}px)`);
-          }
-        }, 500);
+        state.resizeDebounceTimer = setTimeout(() => checkSplitScreenViolation(false), 500);
       });
 
       window.addEventListener("beforeprint", () => {
@@ -5206,9 +5483,12 @@ service cloud.firestore {
         hideLockOverlay();
         clearInterval(state.countdownInterval);
         clearTimeout(state.awayBlurTimer);
+        stopAwayHeartbeat();
+        releaseExamWakeLock();
         state.awayActive = false;
         state.awayStartTs = null;
         state.awayLoggedThisTrip = false;
+        state.awaySignals = null;
       }
       if (state.view !== "student_result") clearResultUnlockTimer();
       if (state.view !== "landing") clearLandingTicker();
@@ -5657,9 +5937,11 @@ service cloud.firestore {
       const computedScore = keyObj ? gradeSession(room, sess.answers, keyObj) : null;
 
       clearTimeout(state.awayBlurTimer);
+      stopAwayHeartbeat();
       state.awayActive = false;
       state.awayStartTs = null;
       state.awayLoggedThisTrip = false;
+      state.awaySignals = null;
 
       sess.logs = Array.isArray(sess.logs) ? sess.logs : [];
       sess.logs.push({ ts: now, type: "submit", detail: reasonMsg });
@@ -5682,6 +5964,7 @@ service cloud.firestore {
       hideLockOverlay();
       exitFullscreenSafe();
       stopScreenShare();
+      releaseExamWakeLock();
       playSound("success");
       state.view = "student_result";
       renderView();
@@ -5694,7 +5977,7 @@ service cloud.firestore {
       if (sess.lockedByAdmin) showLockOverlay(undefined, sess.autoLockReason || "");
       else hideLockOverlay();
 
-      state.baselineWidth = window.innerWidth || 0;
+      resetSplitScreenBaseline();
       const { done, total, pct } = computeExamProgress(room, sess.answers);
       const leftSec = Math.max(0, Math.floor((getEffectiveEndAt(room, sess) - Date.now()) / 1000));
       const layout = getExamLayoutForSession(room, sess.id);
@@ -5905,6 +6188,8 @@ service cloud.firestore {
       });
 
       startRoomCountdown();
+      requestExamWakeLock();
+      setTimeout(() => checkSplitScreenViolation(true), 450);
       triggerMathJax(root);
 
       const needsFs = Boolean(room.requireFullscreen && supportsFullscreenApi() && !document.fullscreenElement && state.fullscreenPromptedFor !== sess.id);
@@ -7698,11 +7983,27 @@ service cloud.firestore {
     }
 
     function openEvidenceModal(room, s) {
+      const awayTypesSet = new Set(["tab_hidden", "screen_sleep_suspect", "page_hide", "app_switch_blur"]);
+      const logsArr = Array.isArray(s.logs) ? s.logs : [];
       const stored = state.evidencesMap[s.id] || [];
-      const evList = stored.length ? stored : (Array.isArray(s.logs) ? s.logs : []).map((lg, i) => ({
-        id: `log_${i}`, ts: lg.ts, type: lg.type, detail: lg.detail, progress: "—", device: s.deviceInfo || {}, hash: "—", snapshotDataUrl: null
-      }));
+      const evList = stored.length
+        ? stored.map((ev) => {
+            if (!awayTypesSet.has(ev.type)) return ev;
+            const refined = logsArr.find((lg) => lg && awayTypesSet.has(lg.type) && Math.abs((lg.ts || 0) - (ev.ts || 0)) < 500);
+            if (!refined) return ev;
+            return { ...ev, type: refined.type, detail: refined.detail || ev.detail };
+          })
+        : logsArr.map((lg, i) => ({
+            id: `log_${i}`, ts: lg.ts, type: lg.type, detail: lg.detail, progress: "—", device: s.deviceInfo || {}, hash: "—", snapshotDataUrl: null
+          }));
       const snaps = evList.filter((e) => Boolean(e.snapshotDataUrl));
+      const sleepCnt = evList.filter((e) => e.type === "screen_sleep_suspect").length;
+      const outTabCnt = evList.filter((e) => e.type === "tab_hidden" || e.type === "page_hide").length;
+      const overlayCnt = evList.filter((e) => e.type === "app_switch_blur").length;
+      const wakeLockMap = {
+        active: "Đang bật", released: "Đã nhả khi rời MH", unsupported: "Không hỗ trợ", blocked: "Bị trình duyệt chặn", off: "Không bật"
+      };
+      const wakeLockText = wakeLockMap[s.deviceInfo?.wakeLock || "off"] || "Không rõ";
       const ssCount = s.screenshotCount || evList.filter((e) => getEventTypeMeta(e.type).isScreenshot).length;
       const devLabel = s.deviceInfo?.label || "Chưa xác định";
       const shareBadgeMap = {
@@ -7723,7 +8024,9 @@ service cloud.firestore {
             </div>
             <div class="flex flex-wrap gap-2 text-[11px] n-text-2">
               <span class="px-2.5 py-1 rounded-lg n-subtle">Thiết bị: <strong class="n-text">${escapeHtml(devLabel)}</strong> (${escapeHtml(s.deviceInfo?.screen || "—")})</span>
+              <span class="px-2.5 py-1 rounded-lg n-subtle">Giữ sáng MH: <strong class="n-text">${escapeHtml(wakeLockText)}</strong></span>
               <span class="px-2.5 py-1 rounded-lg n-subtle">Chia sẻ MH: <strong class="n-text">${escapeHtml(shareBadgeMap[s.screenShareStatus || "off"] || "Không bật")}</strong></span>
+              ${(outTabCnt || sleepCnt || overlayCnt) ? `<span class="px-2.5 py-1 rounded-lg n-subtle">Phân loại: <strong class="n-text">Out tab ${outTabCnt} · Nghi tắt MH ${sleepCnt} · Đa nhiệm ${overlayCnt}</strong></span>` : ""}
               <span class="px-2.5 py-1 rounded-lg n-subtle">Vào phòng: <strong class="n-text">${formatDateTime(s.startedAt)}</strong></span>
             </div>
             ${snaps.length ? `
@@ -7748,6 +8051,9 @@ service cloud.firestore {
             ` : `<div class="rounded-xl border border-dashed n-border p-3 text-xs n-muted">Chưa có ảnh chụp màn hình nào.</div>`}
             <div class="space-y-1.5">
               <div class="text-xs font-semibold n-text">Dòng thời gian hành vi &amp; mã toàn vẹn</div>
+              <div class="rounded-xl px-3 py-2 text-[11px] n-subtle border n-border n-text-2 leading-relaxed">
+                <strong>Lưu ý kỹ thuật:</strong> Trình duyệt điện thoại không có API phân biệt chắc chắn 100% giữa khóa màn hình và đổi ứng dụng. Hệ thống tự bật <strong>giữ sáng màn hình (Wake Lock)</strong> để hạn chế tự tắt MH nhầm và gắn gợi ý theo tín hiệu thực tế (<code>blur</code>, <code>freeze</code>, nhịp timer nền).
+              </div>
               <div class="rounded-xl border n-border divide-y n-border max-h-72 overflow-y-auto">
                 ${evList.length ? evList.slice().reverse().map((ev) => {
                   const m = getEventTypeMeta(ev.type);
@@ -8268,6 +8574,16 @@ service cloud.firestore {
         const avatarBg = hasAlertAvatar ? ALERT_AVATAR_GRADIENT : getStudentAvatarColor(s.studentName);
         const avatarChar = getStudentInitial(s.studentName);
         const hasPrivateMsg = Boolean(s.adminMessage?.text);
+        const logsArr = Array.isArray(s.logs) ? s.logs : [];
+        const sleepCnt = logsArr.filter((lg) => lg && lg.type === "screen_sleep_suspect").length;
+        const outTabCnt = logsArr.filter((lg) => lg && (lg.type === "tab_hidden" || lg.type === "page_hide")).length;
+        const overlayCnt = logsArr.filter((lg) => lg && lg.type === "app_switch_blur").length;
+        const breakdownTitle = [
+          `Tổng thời gian rời trang: ${awaySec} giây`,
+          outTabCnt ? `Out tab/App: ${outTabCnt}` : "",
+          sleepCnt ? `Nghi tắt MH: ${sleepCnt}` : "",
+          overlayCnt ? `Đa nhiệm (sáng MH): ${overlayCnt}` : ""
+        ].filter(Boolean).join(" · ");
 
         const statusBadge = s.status === "submitted"
           ? `<span class="mon-badge mon-badge-submitted">${bxIcon("check-circle-solid", "w-3.5 h-3.5")}<span>Đã nộp</span></span>`
@@ -8276,9 +8592,9 @@ service cloud.firestore {
             : `<span class="mon-badge mon-badge-info"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500 dot-pulse"></span><span>Đang làm</span></span>`;
 
         const warnPillHtml = isSevere
-          ? `<span title="Tổng thời gian rời trang: ${awaySec} giây" class="mon-badge mon-badge-danger">${bxIcon("error", "w-3.5 h-3.5")}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
+          ? `<span title="${escapeHtml(breakdownTitle)}" class="mon-badge mon-badge-danger">${bxIcon("error", "w-3.5 h-3.5")}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
           : isWarn
-            ? `<span title="Tổng thời gian rời trang: ${awaySec} giây" class="mon-badge mon-badge-warn">${bxIcon("error-circle", "w-3.5 h-3.5")}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
+            ? `<span title="${escapeHtml(breakdownTitle)}" class="mon-badge mon-badge-warn">${bxIcon("error-circle", "w-3.5 h-3.5")}<span>${violCnt} lần · ${formatDurationVi(awaySec)}</span></span>`
             : `<span class="mon-badge mon-badge-ok">${bxIcon("check-circle", "w-3.5 h-3.5")}<span>Ổn định</span></span>`;
 
         const scoreHtml = s.score
@@ -8326,6 +8642,7 @@ service cloud.firestore {
             <td class="py-4 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${warnPillHtml}
+                ${sleepCnt > 0 ? `<span title="Gợi ý kỹ thuật từ trình duyệt (iOS vẫn có thể đóng băng khi đổi app)" class="mon-badge mon-badge-white">${bxIcon("mobile", "w-3.5 h-3.5")}<span>Nghi tắt MH ×${sleepCnt}</span></span>` : ""}
                 ${ssCnt > 0 ? `<span class="mon-badge mon-badge-danger">${bxIcon("camera", "w-3.5 h-3.5")}<span>Chụp MH ×${ssCnt}</span></span>` : ""}
                 ${s.screenShareStatus === "active" ? `<span class="mon-badge mon-badge-ok">${bxIcon("video", "w-3.5 h-3.5")}<span>Chia sẻ MH</span></span>` : ""}
                 ${s.screenShareStatus === "stopped" ? `<span class="mon-badge mon-badge-danger">${bxIcon("video-off", "w-3.5 h-3.5")}<span>Đã dừng MH</span></span>` : ""}
